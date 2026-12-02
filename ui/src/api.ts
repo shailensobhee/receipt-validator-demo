@@ -2,9 +2,13 @@
 
 export type Status = "ok" | "borderline" | "bad";
 export type RouteName = "extract" | "review" | "reject";
+/** Which model lane the router picked: easy -> gpt-oss-20b reads, hard / review -> gpt-oss-120b reads, reject -> gpt-oss-20b writes the retake message. */
+export type Lane = "easy" | "hard" | "review" | "reject";
 
 export interface Check { key: string; label: string; prob: number; bad_when: "low" | "high"; threshold: number; status: Status }
-export interface D3 { model: string; ms: number; tokens?: number; kind: { choice: string; probabilities: Record<string, number> }; checks: Check[] }
+export interface D3 { model: string; ms: number; tokens?: number; kind: { choice: string; probabilities: Record<string, number> }; checks: Check[];
+  /** D3's "every word and number is easy to read" score; at or above the threshold the small model reads it. */
+  easy?: { label: string; prob: number; threshold: number } }
 export interface Reason { key: string; label: string; prob: number; status: Status }
 export interface LineItem { name: string; quantity: number | null; unit_price: number | null; amount: number | null }
 export interface Receipt {
@@ -16,7 +20,8 @@ export interface SumCheck { ok: boolean; checks: { name: string; label: string; 
 export interface Events {
   received: { id: string; file: string; width: number; height: number; image_url: string };
   d3: D3;
-  route: { route: RouteName; reasons: Reason[]; summary: string };
+  route: { route: RouteName; reasons: Reason[]; summary: string; model: string; model_label: string; lane: Lane; why: string };
+  ocr: { ms: number; gpu_ms: number; device?: string; boxes: number; text: string };
   message: { text: string; model: string; ms: number; tokens?: number };
   extract: { receipt: Receipt; model: string; ms: number; prompt_tokens?: number; completion_tokens?: number };
   sumcheck: SumCheck;
@@ -31,30 +36,33 @@ export interface Stats {
   uploads: number; extracted: number; needs_review: number; rejected: number;
   by_problem: Record<string, number>;
   money_total_by_currency?: Record<string, number>;
-  /** Model time per distinct image (first run of each), routed vs the same images all on Qwen 27B. */
+  /** Stored runs per model the router picked (oss20b / oss120b). */
+  by_model?: Record<string, number>;
+  /** Model time per distinct image (first run of each), routed vs the same images all on OCR + gpt-oss-120b. */
   comparison: {
     images: number; pending_baseline: number; repeats: number;
-    time_ms: { d3: number; message: number; extract: number; baseline_27b: number };
-    model_seconds: { routed: number; all_27b: number };
+    time_ms: { d3: number; message: number; extract: number; baseline_120b: number };
+    model_seconds: { routed: number; all_120b: number };
   };
   /** Price of one GPU hour for the dollar box (server env GPU_USD_PER_HOUR overrides the default). */
   gpu_price?: { usd_per_hour: number; source: string; checked: string };
-  /** Set when the 27B baseline was measured on another GPU than this server's. */
+  /** Set when the 120B baseline was measured on another GPU than this server's. */
   measurement_warning?: string;
 }
 
-/** One image: routed (D3 + 4B, or D3 + 27B) against sending it straight to Qwen 27B. The all_27b fields are null while
- * the 27B's run on a new rejected image is still being measured. Tokens are prompt plus completion, D3's included. */
+/** One image: routed (D3, then the 20B message, or OCR + the model D3 picked) against sending it straight to OCR +
+ * gpt-oss-120b. The all_120b fields are null while the 120B's run on a new image is still being measured. Tokens are
+ * prompt plus completion, D3's included. */
 export interface Comparison {
-  image_sha256: string; route: RouteName; routed_ms: number; all_27b_ms: number | null;
-  routed_tokens?: number; d3_tokens?: number; all_27b_tokens?: number | null;
+  image_sha256: string; route: RouteName; model?: string; routed_ms: number; all_120b_ms: number | null;
+  routed_tokens?: number; d3_tokens?: number; all_120b_tokens?: number | null;
 }
 export const getBaseline = (sha: string) =>
   getJson<{ image_sha256: string; ms: number | null; tokens: number | null; measuring: boolean }>(`api/baseline/${sha}`);
 
 export interface ReceiptRow { id: number; file: string; image_url: string; created_at: string; needs_review: number; receipt: Receipt; sumcheck_ok: boolean; d3?: D3 }
 export interface RejectionRow { id: number; file: string; image_url: string; created_at: string; reasons: Reason[]; message: string; d3?: D3 }
-export type Service = "router" | "d3" | "qwen27b" | "qwen4b";
+export type Service = "router" | "d3" | "ocr" | "oss20b" | "oss120b";
 /** GET /health: the server's last probe (every 60 s); `detail` names each failure ("down", "image input off", ...). */
 export type Health = { ok: boolean; detail?: Partial<Record<Service, string>>; checked_at?: string | null } & Partial<Record<Service, boolean>>;
 

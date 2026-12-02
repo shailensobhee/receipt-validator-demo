@@ -1,0 +1,41 @@
+# vllm-sr Router config for the receipt intake demo (vllm-sr 0.5.0.dev, standalone gateway, schema v0.5).
+#
+# - D3 (vllm-sr/d3-flash) runs inside the Router's model runtime on the GPU and answers on /v1/systemone. The demo
+#   asks it once per upload: is this a usable receipt, and how easy is it to read (app/check.py).
+# - oss20b and oss120b are the two gpt-oss vLLM containers started by deploy/serve_llm.sh; the Router reaches them by
+#   container name on the vllm-sr-network Docker network. The demo sends each read to the model D3's answer picked,
+#   by its concrete name, so every LLM request goes through the Router.
+# - The listener binds 127.0.0.1 only. Open the demo page from a laptop through an SSH tunnel (see README.md).
+version: v0.5
+listeners:
+  - name: http-8899
+    address: 127.0.0.1
+    port: 8899
+    timeout: 600s
+    apis:
+      chat_completions: {}
+      responses: {}
+      messages: {}
+      images: {}
+      systemone:
+        schema: vllm-sr/4.0
+        models: [vllm-sr/d3-flash]
+global:
+  model_catalog:
+    deployments:
+      d3flash:
+        provider: model_runtime
+        artifact: vllm-sr/d3-flash
+        device: rocm
+providers:
+  defaults:
+    model: oss120b
+  models:
+    - name: oss20b
+      provider_model_id: oss20b
+      backend_refs:
+        - {name: primary, provider: vllm, endpoint: "rid-oss20b:8000", protocol: http}
+    - name: oss120b
+      provider_model_id: oss120b
+      backend_refs:
+        - {name: primary, provider: vllm, endpoint: "rid-oss120b:8000", protocol: http}

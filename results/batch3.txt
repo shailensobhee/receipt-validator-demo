@@ -1,0 +1,66 @@
+01_good_berghotel.jpg              extract  ok  gpt-oss-20b  d3    66 ms  routed   4221 vs 120B  10995 ms  ocr  707 llm  3448 ms  Berqhotel | 2007-07-30 | CHF 54.5 | 4 items | sum ok
+02_bad_blurry_hand.jpg             reject   ok  gpt-oss-20b  d3   122 ms  routed    794 vs 120B    443 ms  msg   672 ms  [Total cut off or hidden, Blurry text] The receipt is incomplete and blurry.  
+Take a new photo that shows the entire receipt from top to bottom, keep the camera steady, and make sure the text is sharp.
+03_good_matcha_invoice.jpg         extract  ok  gpt-oss-20b  d3   112 ms  routed   3365 vs 120B   6834 ms  ocr  422 llm  2831 ms  None | 2023-05-14 | RM 12.0 | 1 items | sum ok
+04_bad_crumpled.jpg                extract  ok  gpt-oss-20b  d3   164 ms  routed   7010 vs 120B   8819 ms  ocr  939 llm  5907 ms  Tony's Pizzeria | 2018-04-27 | $ 20.0 | 2 items | sum FAIL REVIEW
+05_good_cash_template.jpg          extract  ok  gpt-oss-20b  d3    73 ms  routed   4196 vs 120B   7135 ms  ocr  332 llm  3791 ms  None | None | $ 63.38 | 7 items | sum FAIL REVIEW
+06_bad_faded_face.jpg              reject   ok  gpt-oss-20b  d3    64 ms  routed    737 vs 120B   3030 ms  msg   674 ms  [Total cut off or hidden, Blurry text] The receipt is incomplete and blurry.  
+Take a new photo that shows the entire receipt from top to bottom, keep the camera steady, and make sure the text is sharp.
+07_borderline_faded_creased.jpg    extract  ok  gpt-oss-120b d3   172 ms  routed   7442 vs 120B   7270 ms  ocr 1209 llm  6060 ms  None | None | None 176000 | 2 items | sum FAIL REVIEW
+08_good_cord001.jpg                extract  ok  gpt-oss-120b d3   233 ms  routed   4664 vs 120B   4431 ms  ocr  570 llm  3860 ms  None | None | None 91000.0 | 3 items | sum ok
+09_bad_pile.jpg                    reject   ok  gpt-oss-20b  d3    91 ms  routed    938 vs 120B   3743 ms  msg   848 ms  [More than one receipt] The photo shows more than one receipt. Please take a picture of a single receipt only.
+10_good_cord006.jpg                extract  ok  gpt-oss-120b d3   206 ms  routed   7740 vs 120B   7534 ms  ocr 1632 llm  5902 ms  None | None | None 46000.0 | 3 items | sum ok
+11_bad_stock_register.jpg          reject   ok  gpt-oss-20b  d3    88 ms  routed    689 vs 120B   2127 ms  msg   601 ms  [Another document, not a receipt] The photo is not a receipt. Please take a clear picture of the paper receipt.
+12_good_cord010.jpg                extract  ok  gpt-oss-20b  d3   154 ms  routed   2911 vs 120B   4017 ms  ocr  951 llm  1806 ms  None | None | None 17000 | 1 items | sum ok
+13_bad_cut_off.jpg                 reject   ok  gpt-oss-20b  d3   102 ms  routed    689 vs 120B    626 ms  msg   587 ms  [Total cut off or hidden, Blurry text] The receipt is incomplete and blurry.  
+Make sure the whole receipt fits in the frame and the text is sharp—hold the camera steady and take a clear, full‑view photo.
+14_good_cord015.jpg                extract  ok  gpt-oss-120b d3   152 ms  routed   3783 vs 120B   3631 ms  ocr 1286 llm  2345 ms  None | None | None 63000 | 2 items | sum ok
+15_bad_shadow.jpg                  reject   ok  gpt-oss-20b  d3   204 ms  routed   1136 vs 120B   7456 ms  msg   932 ms  [Glare or heavy shadow] Glare or a shadow is covering part of the text. Hold the camera steady, make sure the light is even, and retake the photo so the whole receipt is clear.
+16_borderline_soft_focus.jpg       review   ok  gpt-oss-120b d3    61 ms  routed   7783 vs 120B   7721 ms  ocr  501 llm  7220 ms  None | None | None 21000.0 | 4 items | sum ok REVIEW
+17_good_cord022.jpg                extract  ok  gpt-oss-120b d3   206 ms  routed   8632 vs 120B   8426 ms  ocr  870 llm  7557 ms  None | None | None 40000.0 | 2 items | sum ok
+18_bad_screenshot.jpg              reject   ok  gpt-oss-20b  d3   278 ms  routed    964 vs 120B   2092 ms  msg   686 ms  [A screenshot, not a receipt] The photo is a screenshot, not a paper receipt. Please take a clear picture of the actual receipt on paper.
+19_good_cord025.jpg                extract  ok  gpt-oss-120b d3   211 ms  routed   6248 vs 120B   6037 ms  ocr 1366 llm  4671 ms  None | None | None 43000.0 | 3 items | sum ok
+20_bad_dog_photo.jpg               reject   ok  gpt-oss-20b  d3   117 ms  routed    718 vs 120B   1098 ms  msg   600 ms  [A photo, not a receipt] The photo is not a receipt. Please take a picture of the paper receipt instead.
+21_good_cord027.jpg                extract  ok  gpt-oss-20b  d3   204 ms  routed   3457 vs 120B   7714 ms  ocr  830 llm  2423 ms  None | None | None 61600 | 2 items | sum ok
+22_good_cord029.jpg                extract  ok  gpt-oss-120b d3   210 ms  routed   9624 vs 120B   9414 ms  ocr  910 llm  8504 ms  None | None | None 145900 | 5 items | sum FAIL REVIEW
+23_good_cord021.jpg                extract  ok  gpt-oss-120b d3   221 ms  routed   7884 vs 120B   7663 ms  ocr 1164 llm  6499 ms  None | None | Rp 38000.0 | 2 items | sum FAIL REVIEW
+24_bad_sticky_note.jpg             reject   ok  gpt-oss-20b  d3   154 ms  routed    839 vs 120B   6994 ms  msg   686 ms  [Added note or text] The photo shows a receipt with extra notes or text. Please take a new picture of the original receipt only, without any added writing.
+{
+ "uploads": 24,
+ "extracted": 15,
+ "needs_review": 6,
+ "rejected": 9,
+ "by_problem": {
+  "complete": 3,
+  "blurry": 3,
+  "multiple": 1,
+  "kind": 3,
+  "glare": 1,
+  "added_text": 1
+ },
+ "money_total_by_currency": {
+  "CHF": 54.5,
+  "RM": 12.0,
+  "$": 83.38,
+  "Rp": 38000.0
+ },
+ "by_model": {
+  "oss20b": 15,
+  "oss120b": 9
+ },
+ "comparison": {
+  "images": 24,
+  "pending_baseline": 0,
+  "repeats": 0,
+  "time_ms": {
+   "d3": 3664.9,
+   "message": 6284.7,
+   "extract": 86514.5,
+   "baseline_120b": 135248.6
+  },
+  "model_seconds": {
+   "routed": 96.46,
+   "all_120b": 135.25
+  }
+ }
+}

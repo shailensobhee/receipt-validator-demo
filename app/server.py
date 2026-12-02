@@ -1,7 +1,8 @@
 """HTTP server for the demo (docs/API.md): the pipeline as Server-Sent Events, the demo set, stats, and the built UI.
 
   python app/server.py            # 127.0.0.1:8601, serves web/ and /api/...
-Env: ROUTER_URL (http://localhost:8899, the vllm-sr Router for D3 and both Qwen models), HOST (127.0.0.1), PORT (8601),
+Env: ROUTER_URL (http://localhost:8899, the vllm-sr Router for D3 and both gpt-oss models), OCR_URL (http://127.0.0.1:8106),
+HOST (127.0.0.1), PORT (8601),
 DB (data/receipts.db), GPU_USD_PER_HOUR (DigitalOcean's MI300X on-demand price, for the dollars box).
 """
 import base64
@@ -35,7 +36,8 @@ import check  # noqa: E402
 import db  # noqa: E402
 import pipeline  # noqa: E402
 import gpuinfo  # noqa: E402
-from extract import extract  # noqa: E402
+from check import BIG_MODEL  # noqa: E402
+from extract import OCR_URL, extract  # noqa: E402
 
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8601"))
@@ -48,12 +50,12 @@ SEQ = itertools.count(int(time.time()) % 100000)
 PIPE_LOCK = threading.Lock()  # one upload at a time: the demo shows one pipeline run, and timings stay clean
 LABELS = json.load(open(f"{DEMO}/labels.json"))
 EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
-BASELINE_FILE = f"{DEMO}/baseline.json"  # 27B time on every demo image (bench/baseline_27b.py)
+BASELINE_FILE = f"{DEMO}/baseline.json"  # OCR + gpt-oss-120b time on every demo image (bench/baseline_120b.py)
 DEMO_BASELINE = ({i["sha256"]: i["ms"] for i in json.load(open(BASELINE_FILE))["images"]}
                  if os.path.isfile(BASELINE_FILE) else {})
 DEMO_TOKENS = ({i["sha256"]: i["prompt_tokens"] + i["completion_tokens"] for i in json.load(open(BASELINE_FILE))["images"]}
                if os.path.isfile(BASELINE_FILE) else {})
-MEASURING = set()  # image hashes whose 27B baseline is being measured
+MEASURING = set()  # image hashes whose 120B baseline is being measured
 # Price of one MI300X hour for the dollars box: DigitalOcean's list price (1x and 8x Droplets are priced per GPU),
 # https://www.digitalocean.com/pricing/gpu-droplets. GPU_USD_PER_HOUR overrides it for another cloud.
 GPU_PRICE = ({"usd_per_hour": float(os.environ["GPU_USD_PER_HOUR"]), "source": "GPU_USD_PER_HOUR set on the server",
@@ -70,15 +72,15 @@ def read_json(path):
 
 
 def measurement_warning():
-    """A plain sentence when the 27B baseline was measured on a different GPU than this one (or does not say), else
+    """A plain sentence when the 120B baseline was measured on a different GPU than this one (or does not say), else
     None. Quiet when this host's GPU cannot be read."""
     doc = read_json(BASELINE_FILE)  # read per request, so a fresh baseline shows without a restart
     if GPU_NAME == "unknown" or doc is None:
         return None
     if not doc.get("gpu"):
-        return "The Qwen 27B baseline does not say which GPU it was measured on; re-run bench/baseline_27b.py here."
+        return "The gpt-oss-120b baseline does not say which GPU it was measured on; re-run bench/baseline_120b.py here."
     if doc["gpu"] != GPU_NAME:
-        return f"The Qwen 27B baseline was measured on {doc['gpu']}, not this server's {GPU_NAME}; re-run bench/baseline_27b.py here."
+        return f"The gpt-oss-120b baseline was measured on {doc['gpu']}, not this server's {GPU_NAME}; re-run bench/baseline_120b.py here."
     return None
 
 
@@ -91,36 +93,43 @@ def stats_body():
 
 
 def baseline_ms(sha):
-    """The 27B's measured time on this image, or None if it has not been measured."""
+    """OCR + gpt-oss-120b's measured time on this image, or None if it has not been measured."""
     return DEMO_BASELINE.get(sha) or db.baselines(CON).get(sha)
 
 
 def baseline_tokens(sha):
-    """Tokens (prompt plus completion) the 27B used on this image when measured, or None."""
+    """Tokens (prompt plus completion) the 120B used on this image when measured, or None."""
     return DEMO_TOKENS.get(sha) or db.baseline_tokens(CON, sha)
 
 
 def measure_baseline(raw, mime, sha, file):
-    """Times the 27B on a rejected upload that has no baseline yet, after the run, one request at a time."""
+    """Times OCR + gpt-oss-120b on an upload the router did not send to the 120B (rejected, or read by the 20B) and
+    that has no baseline yet, after the run, one request at a time."""
     try:
         with PIPE_LOCK:
             if sha in DEMO_BASELINE or sha in db.baselines(CON):
                 return
-            _rc, ms, usage = extract(raw, mime)
-            db.add_baseline(CON, sha, file, ms, usage.get("completion_tokens"), usage.get("prompt_tokens"))
-            print(f"27B baseline for {file}: {ms:.0f} ms", flush=True)
+            from extract import NoText, ocr
+            o = ocr(raw)
+            try:
+                _rc, _o, ms, usage = extract(raw, BIG_MODEL, ocr_result=o)
+            except NoText:
+                ms, usage = 0.0, {}  # nothing to read: the baseline is the OCR pass alone
+            ms = o["wall_ms"] + ms
+            db.add_baseline(CON, sha, file, ms, usage.get("completion_tokens"), usage.get("prompt_tokens") or 0)
+            print(f"120B baseline for {file}: {ms:.0f} ms", flush=True)
     except Exception as e:  # noqa: BLE001 - the image stays pending in the stats
-        print(f"27B baseline for {file} failed: {e}", flush=True)
+        print(f"120B baseline for {file} failed: {e}", flush=True)
     finally:
         MEASURING.discard(sha)
 
 
-UPLOAD_LONG_SIDE = 1600  # an iPhone receipt photo read the same at 1600 px as at full size, with the 27B 2.3x faster
+UPLOAD_LONG_SIDE = 1600  # an iPhone receipt photo read the same at 1600 px as at full size, and D3 and OCR run faster
 
 
 def prepare_upload(raw, im):
     """An upload as the models should see it, made once before D3. Phone photos are shrunk to UPLOAD_LONG_SIDE (a 24 MP
-    iPhone photo is over the Router's 16 MP limit, and the 27B's time grows with pixels); iPhone JPEGs are MPO (the photo
+    iPhone photo is over the Router's 16 MP limit, and D3's and the OCR's time grow with pixels); iPhone JPEGs are MPO (the photo
     plus an HDR gain-map image) and HEIC is the iPhone default; phones often store the photo sideways with an EXIF
     rotation tag that a model may not apply. Such uploads become one upright JPEG; small plain JPEG, PNG and WebP files
     pass through unchanged."""
@@ -177,8 +186,6 @@ def probe(name, fn):
     if r.status_code == 200:
         return True, None
     text = r.text[:300].lower()
-    if name == "qwen27b" and r.status_code == 400 and "image" in text:
-        return False, "image input off"  # vLLM started with --limit-mm-per-prompt image=0
     if "model_not_found" in text:
         return False, "not served by the Router"
     if r.status_code in (404, 502, 503) and name != "router":
@@ -195,11 +202,11 @@ def health_round():
         "d3": lambda: requests.post(check.ROUTER, timeout=t, json={
             "model": check.MODEL, "state": "Health check.", "images": [img],
             "questions": {"dark": {"type": "noul", "instructions": "The image has a dark stripe."}}}),
-        "qwen27b": lambda: requests.post(chat, timeout=t, json={
-            "model": "qwen27b", "max_tokens": 1, "messages": [{"role": "user", "content": [
-                {"type": "image_url", "image_url": {"url": img}}, {"type": "text", "text": "Say ok."}]}]}),
-        "qwen4b": lambda: requests.post(chat, timeout=t, json={
-            "model": "qwen4b", "max_tokens": 1, "messages": [{"role": "user", "content": "Say ok."}]}),
+        "ocr": lambda: requests.get(f"{OCR_URL}/health", timeout=t),
+        "oss20b": lambda: requests.post(chat, timeout=t, json={
+            "model": "oss20b", "max_tokens": 1, "messages": [{"role": "user", "content": "Say ok."}]}),
+        "oss120b": lambda: requests.post(chat, timeout=t, json={
+            "model": "oss120b", "max_tokens": 1, "messages": [{"role": "user", "content": "Say ok."}]}),
     }
     out, detail = {}, {}
     for name, fn in probes.items():
@@ -227,7 +234,7 @@ def health_loop():
 
 def health():
     HEALTH_READY.wait(timeout=8)  # only the first request after startup can wait, for the first round
-    return dict(HEALTH) or {"ok": False, "router": False, "d3": False, "qwen27b": False, "qwen4b": False,
+    return dict(HEALTH) or {"ok": False, "router": False, "d3": False, "ocr": False, "oss20b": False, "oss120b": False,
                             "detail": {"router": "not checked yet"}, "checked_at": None}
 
 
@@ -335,7 +342,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.close_connection = True
         sha = db.sha256(raw)
-        rejected = False
+        need_baseline = False
         gone = threading.Event()  # set when the client stops the run or the connection drops
         events = queue.Queue()
 
@@ -366,7 +373,8 @@ class Handler(BaseHTTPRequestHandler):
                 chunk = b": ping\n\n"  # SSE comment: tells the page the server is alive during slow steps
             else:
                 event, data = item
-                rejected = rejected or (event == "stored" and data["table"] == "rejections")
+                if event == "done":  # the router did not use the 120B here, and its time on this image is unknown
+                    need_baseline = data["comparison"]["all_120b_ms"] is None
                 chunk = f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
             try:
                 self.wfile.write(chunk)
@@ -374,21 +382,23 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError, OSError):
                 gone.set()  # stopped or disconnected: the run ends after its current step and nothing is stored
                 print(f"{uid} {file}: client went away, run cancelled", flush=True)
-        if rejected and sha not in DEMO_BASELINE and sha not in MEASURING and sha not in db.baselines(CON):
+        if need_baseline and sha not in DEMO_BASELINE and sha not in MEASURING and sha not in db.baselines(CON):
             MEASURING.add(sha)
             threading.Thread(target=measure_baseline, args=(raw, mime, sha, file), daemon=True).start()
 
 
 def warm_up():
-    """One D3 call per demo image shape, so the first live upload does not pay for kernel warm-up. It sends a
+    """One D3 call and one OCR pass per demo image shape, so the first live upload does not pay for kernel warm-up. It sends a
     re-encoded copy of each image: the Router caches D3 image features by content, and caching the real demo bytes
     here would make every live D3 time a cache hit."""
+    from extract import ocr
     t = time.perf_counter()
     for l in LABELS:
         try:
             im = Image.open(os.path.join(DEMO, l["file"])).convert("RGB"); im.putpixel((0, 0), (1, 2, 3))
             buf = io.BytesIO(); im.save(buf, "JPEG", quality=90)
             check.ask_d3(buf.getvalue())
+            ocr(buf.getvalue())  # the OCR has no content cache; this compiles the GPU kernels for this image's shapes
         except Exception as e:  # noqa: BLE001
             print("warm-up failed:", e, flush=True); return
     print(f"warm-up done in {time.perf_counter() - t:.1f} s", flush=True)

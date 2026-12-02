@@ -6,7 +6,9 @@ GPU="${GPU:-0}"
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8601}"
 ROUTER_URL="${ROUTER_URL:-http://localhost:8899}"
-export HOST PORT ROUTER_URL
+D3_MODEL="${D3_MODEL:-vllm-sr/d3-flash}"   # app/check.py thresholds are tuned for d3-flash
+OCR_URL="${OCR_URL:-http://127.0.0.1:8106}"
+export HOST PORT ROUTER_URL D3_MODEL OCR_URL
 STATE_FILE=deploy/.state                          # what up.sh started, so down.sh stops only that
 ROUTER_CONTAINER=vllm-sr-router-container         # fixed by vllm-sr: one Router stack per host
 # vllm-sr drives Docker itself, so where Docker needs sudo the CLI runs under sudo too.
@@ -30,7 +32,7 @@ need_free() {
   read -r total free < <(gpu_mem) || die "could not read GPU $GPU memory from rocm-smi"
   echo "GPU $GPU: $((free >> 30)) GiB free of $((total >> 30)) GiB; $2 needs about $(($1 >> 30)) GiB"
   [ "$free" -ge "$1" ] || die "not enough free GPU memory for $2. Stop other GPU work (rocm-smi shows what holds memory), \
-or give the models smaller shares with GPU_UTIL_27B / GPU_UTIL_4B (less KV cache)."
+or give the models smaller shares with GPU_UTIL_120B / GPU_UTIL_20B (less KV cache)."
 }
 # why_stopped <container> <util variable>: the first error lines of a container that died, plus advice for the known
 # causes (the end of its log is usually a Python traceback that hides the cause).

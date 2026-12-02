@@ -1,12 +1,12 @@
 /* The pipeline for the current image, one step per streamed event, each with its time. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Check, CircleAlert, CircleStop, Database, Eye, MessageSquareText, ScanSearch, Square, X } from "lucide-react";
+import { ArrowRight, Check, CircleAlert, CircleStop, Database, Eye, MessageSquareText, ScanSearch, ScanText, Square, X } from "lucide-react";
 import { Button } from "./components/arc/button/button";
 import { Badge } from "./components/arc/badge/badge";
 import { TextShimmer } from "./components/arc/text-shimmer/text-shimmer";
 import { motionTokens } from "./components/arc/lib/motion-tokens";
-import type { Check as D3Check, D3, Events, Receipt, RouteName, Status } from "./api";
+import type { Check as D3Check, D3, Events, Lane, Receipt, Status } from "./api";
 import { kindLabel, money, ms, pct, pctNear, receiptWhole } from "./format";
 import type { Run } from "./run";
 import styles from "./Steps.module.css";
@@ -94,41 +94,49 @@ function D3Body({ d3 }: { d3: D3 }) {
         {others.length > 0 && <span className="muted">{others.map(([k, p]) => `${kindLabel(k).toLowerCase()} ${pct(p)}`).join(", ")}</span>}
       </div>
       <ul className={styles.checks} aria-label="Image checks">{d3.checks.map((c) => <CheckBar key={c.key} c={c} />)}</ul>
+      {d3.easy && (
+        <ul className={styles.checks} aria-label="Model choice">
+          <CheckBar c={{ key: "easy", label: `${d3.easy.label} (picks the model)`, prob: d3.easy.prob, bad_when: "low",
+            threshold: d3.easy.threshold, status: d3.easy.prob >= d3.easy.threshold ? "ok" : "borderline" }} />
+        </ul>
+      )}
     </>
   );
 }
 
-const LANES: { route: RouteName; title: string; detail: string }[] = [
-  { route: "extract", title: "Read", detail: "Qwen 27B" },
-  { route: "review", title: "Read, flag for review", detail: "Qwen 27B" },
-  { route: "reject", title: "Explain the problem", detail: "Qwen 4B" },
+const LANES: { lane: Lane; route: string; title: string; detail: string }[] = [
+  { lane: "easy", route: "extract", title: "Easy: read", detail: "gpt-oss-20b" },
+  { lane: "hard", route: "hard", title: "Hard: read", detail: "gpt-oss-120b" },
+  { lane: "review", route: "review", title: "Read, flag for review", detail: "gpt-oss-120b" },
+  { lane: "reject", route: "reject", title: "Explain the problem", detail: "gpt-oss-20b" },
 ];
 
 /* Connector from the D3 node to each lane's centre, in a 300 x 56 box stretched to the lane row's width. */
-const FORK_X = [50, 150, 250];
+const FORK_X = [37.5, 112.5, 187.5, 262.5];
 const forkPath = (x: number) => `M150 0 C150 30 ${x} 26 ${x} 56`;
 
 function RouteBody({ route }: { route: Events["route"] }) {
   return (
     <>
       <div className={styles.fork} aria-hidden="true">
-        <span className={styles.forkNode} data-route={route.route}>D3 decides</span>
+        <span className={styles.forkNode} data-route={LANES.find((l) => l.lane === route.lane)?.route ?? route.route}>D3 decides</span>
         <svg className={styles.forkLines} viewBox="0 0 300 56" preserveAspectRatio="none">
           {LANES.map((l, i) => (
-            <path key={l.route} d={forkPath(FORK_X[i])} className={styles.forkLine} data-route={l.route}
-              data-active={l.route === route.route || undefined} vectorEffect="non-scaling-stroke" />
+            <path key={l.lane} d={forkPath(FORK_X[i])} className={styles.forkLine} data-route={l.route}
+              data-active={l.lane === route.lane || undefined} vectorEffect="non-scaling-stroke" />
           ))}
         </svg>
       </div>
       <ol className={styles.lanes} aria-label="Possible routes">
         {LANES.map((l) => (
-          <li key={l.route} className={styles.lane} data-route={l.route} data-active={l.route === route.route || undefined}
-            aria-current={l.route === route.route ? "step" : undefined}>
+          <li key={l.lane} className={styles.lane} data-route={l.route} data-active={l.lane === route.lane || undefined}
+            aria-current={l.lane === route.lane ? "step" : undefined}>
             <span className={styles.laneTitle}>{l.title}</span>
             <span className={styles.laneDetail}>{l.detail}</span>
           </li>
         ))}
       </ol>
+      <p className={styles.why}>{route.why}</p>
       <div className={styles.reasons}>
         <span className={styles.summary}>{route.summary}</span>
         {route.reasons.map((r) => (
@@ -201,7 +209,7 @@ const errorTitle = (step: string) =>
   step === "upload" ? "Upload not accepted" : step === "connection" ? "Connection lost" : `Failed at ${step}`;
 
 export function Steps({ run, onStop }: { run: Run; onStop: () => void }) {
-  const { d3, route, message, extract, sumcheck, stored, done, error, at } = run;
+  const { d3, route, ocr, message, extract, sumcheck, stored, done, error, at } = run;
   const live = run.active && !error && !run.stopped;  // pending steps only while the run is going
   const steps = done?.steps || {};
   const reading = route && route.route !== "reject";
@@ -242,7 +250,7 @@ export function Steps({ run, onStop }: { run: Run; onStop: () => void }) {
 
       <div className={styles.cols} ref={cols}>
       <ol className={styles.list} aria-label="Check and route">
-        {!d3 && live && <Pending run={run} text="D3 checks the image" model="vllm-sr/d3-mini" />}
+        {!d3 && live && <Pending run={run} text="D3 checks the image" model="vllm-sr/d3-flash" />}
         {d3 && (
           <Step icon={<ScanSearch size={18} strokeWidth={1.75} />} label="D3 check"
             title={<>D3 check <span className={styles.model}>{d3.model}</span></>} time={ms(d3.ms)}>
@@ -256,14 +264,20 @@ export function Steps({ run, onStop }: { run: Run; onStop: () => void }) {
         )}
       </ol>
       <ol className={styles.list} aria-label="Result">
-        {route?.route === "reject" && !message && live && <Pending run={run} text="Qwen 4B writes a message" from={at.route} model="qwen4b" />}
+        {route?.route === "reject" && !message && live && <Pending run={run} text="gpt-oss-20b writes a message" from={at.route} model="gpt-oss-20b via the Router" />}
         {message && (
           <Step icon={<MessageSquareText size={18} strokeWidth={1.75} />} label="Message to the user"
             title={<>Message to the user <span className={styles.model}>{message.model}</span></>} time={ms(message.ms)}>
             <MessageBody text={message.text} />
           </Step>
         )}
-        {reading && !extract && live && <Pending run={run} text="Qwen 27B reads the receipt" from={at.route} model="qwen27b" />}
+        {reading && !ocr && live && <Pending run={run} text="OCR reads the text" from={at.route} model="RapidOCR PP-OCRv6 on the GPU" />}
+        {ocr && (
+          <Step icon={<ScanText size={18} strokeWidth={1.75} />} label="OCR"
+            title={<>OCR <span className={styles.model}>PP-OCRv6, GPU</span></>}
+            time={<>{ms(ocr.ms)}<span className={styles.tokens}>{ocr.boxes} text lines</span></>} />
+        )}
+        {reading && ocr && !extract && live && <Pending run={run} text={`${route?.model_label} reads the receipt`} from={at.ocr} model={route?.model_label + " via the Router"} />}
         {extract && (
           <Step icon={<Eye size={18} strokeWidth={1.75} />} label="Extracted receipt"
             title={<>Extracted receipt <span className={styles.model}>{extract.model}</span></>}

@@ -1,37 +1,102 @@
-# vllm-sr Router config for the receipt intake demo (vllm-sr 0.5.0.dev20261015074033, standalone gateway).
-#
-# - D3 (vllm-sr/d3-mini) runs inside the Router's model runtime on the GPU and answers on /v1/systemone.
-# - qwen27b and qwen4b are the two vLLM containers started by deploy/serve_qwen.sh; the Router reaches them by
-#   container name on the vllm-sr-network Docker network. The demo calls them by these names, so no routing
-#   decisions are configured: a concrete model name goes straight to its backend.
-# - The listener binds 127.0.0.1 only. Open the demo page from a laptop through an SSH tunnel (see README.md).
-version: v0.3
-
+# Shared vllm-sr Router (schema v0.5) for two demos on this MI300X (vllm-sr runs one Router stack per host):
+# - receipt intake (rv-oss): D3 d3-flash on /v1/systemone; reads go to oss20b / oss120b by concrete name.
+# - product returns (prv-oss): D3 d3-mini on /v1/systemone (its thresholds are tuned on d3-mini); Vela 2.0 0.8B is the
+#   decision model: prompt-attack + PII signals and the per-turn pick of ministral3b / oss20b / oss120b for returns/auto,
+#   read by the demo through the routing preview (management API 127.0.0.1:8080).
+version: v0.5
 listeners:
   - name: http-8899
     address: 127.0.0.1
     port: 8899
     timeout: 600s
-    systemone:
-      models: [vllm-sr/d3-mini]
-
+    apis:
+      chat_completions: {}
+      responses: {}
+      messages: {}
+      images: {}
+      systemone:
+        schema: vllm-sr/4.0
+        models: [vllm-sr/d3-flash, vllm-sr/d3-mini]
 global:
   model_catalog:
     deployments:
+      d3flash:
+        provider: model_runtime
+        artifact: vllm-sr/d3-flash
+        device: rocm
       d3mini:
         provider: model_runtime
         artifact: vllm-sr/d3-mini
         device: rocm
-
+      vela08:
+        provider: model_runtime
+        artifact: vllm-sr/Vela-2.0-0.8B
+        device: rocm
+    system:
+      decision_model:
+        deployment: vela08
+entrypoints:
+  - model_names: [returns/auto]
+    recipe: returns
 providers:
   defaults:
-    model: qwen27b
+    model: oss120b
   models:
-    - name: qwen27b
-      provider_model_id: qwen27b
+    - name: ministral3b
+      provider_model_id: ministral3b
       backend_refs:
-        - {name: primary, provider: vllm, endpoint: "rid-qwen27b:8000", protocol: http}
-    - name: qwen4b
-      provider_model_id: qwen4b
+        - {name: primary, provider: vllm, endpoint: "prv-ministral3b:8000", protocol: http}
+    - name: oss20b
+      provider_model_id: oss20b
       backend_refs:
-        - {name: primary, provider: vllm, endpoint: "rid-qwen4b:8000", protocol: http}
+        - {name: primary, provider: vllm, endpoint: "rid-oss20b:8000", protocol: http}
+    - name: oss120b
+      provider_model_id: oss120b
+      backend_refs:
+        - {name: primary, provider: vllm, endpoint: "rid-oss120b:8000", protocol: http}
+recipes:
+  - name: returns
+    description: Returns chat. Prompt attacks are blocked, PII is flagged, Vela picks the small, medium or large model.
+    signals:
+      jailbreak:
+        - name: prompt_attack
+          predicate: {gte: 0.75}
+          input: {history: true}
+      pii:
+        - name: customer_pii
+    decisions:
+      - name: returns-guard
+        description: Contain detected prompt attacks before calling a backend.
+        priority: 300
+        rules:
+          operator: AND
+          conditions:
+            - {type: jailbreak, name: prompt_attack}
+          on_unknown: no_match
+        plugins:
+          - type: fast_response
+            configuration:
+              message: Sorry, I can't help with that request. I can help with returns, refunds and exchanges.
+      - name: returns-pii
+        description: The turn contains personal data; route as usual.
+        priority: 200
+        rules:
+          operator: AND
+          conditions:
+            - {type: pii, name: customer_pii}
+        modelRefs: [{model: oss120b}, {model: oss20b}, {model: ministral3b}]
+        algorithm: &pick
+          type: systemone
+          systemone:
+            instructions: Which model should answer this customer-service turn about a return?
+            candidates:
+              ministral3b: Small model for simple turns, such as a greeting, thanks, an order number, a one-line answer to the assistant's question or a photo with no text
+              oss20b: Medium model for normal customer-service turns, such as describing a damaged item, return status, eligibility questions, return labels, refund timing and simple follow-ups
+              oss120b: Large model for complex turns, such as disputes, several issues in one turn, an angry or upset customer, or a customer arguing about the returns policy
+            timeout_ms: 1000
+      - name: returns-tiered
+        description: Ordinary returns turn.
+        priority: 100
+        rules: {operator: AND, conditions: []}
+        modelRefs: [{model: oss120b}, {model: oss20b}, {model: ministral3b}]
+        algorithm: *pick

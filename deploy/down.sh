@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stops what deploy/up.sh started (listed in deploy/.state), and nothing else: services that were already running
-# when up.sh ran are left alone. --all also stops the parts up.sh did not start (rid-qwen27b, rid-qwen4b, the Router).
+# when up.sh ran are left alone. --all also stops the parts up.sh did not start (rid-oss120b, rid-oss20b, rid-ocr, the Router).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 source deploy/common.sh
@@ -19,7 +19,7 @@ fi
 if had router; then
   (cd deploy && "${SR[@]}" stop) && echo "stopped the Router" || echo "Router stop failed (see above)"
 fi
-for n in qwen27b qwen4b; do
+for n in oss120b oss20b ocr; do
   if had "$n"; then
     $DOCKER rm -f "rid-$n" >/dev/null 2>&1 && echo "stopped rid-$n" || echo "rid-$n was not running"
   fi

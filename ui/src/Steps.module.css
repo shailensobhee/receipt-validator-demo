@@ -41,10 +41,11 @@
 .marker { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--foreground); }
 .prob { font-variant-numeric: tabular-nums; text-align: right; font-weight: 500; }
 
-/* Route: three lanes, the taken one filled. */
-.lanes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+/* Route: four lanes, the taken one filled. */
+.lanes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .lane { --tone: var(--text-secondary); display: flex; flex-direction: column; gap: 2px; padding: var(--space-3); border-radius: var(--radius-control); border: 1px solid var(--border); color: var(--text-secondary); opacity: .55; min-width: 0; }
 .lane[data-route="extract"] { --tone: var(--success); }
+.lane[data-route="hard"] { --tone: var(--accent, #ed1c24); }
 .lane[data-route="review"] { --tone: var(--warning); }
 .lane[data-route="reject"] { --tone: var(--danger); }
 .lane[data-active] { opacity: 1; color: var(--foreground); border: 2px solid var(--tone); background: color-mix(in oklab, var(--tone) 12%, var(--surface)); }
@@ -57,12 +58,14 @@
 .fork { display: flex; flex-direction: column; align-items: center; margin-bottom: 2px; }
 .forkNode { --tone: var(--text-secondary); padding: 4px var(--space-3); border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: var(--text-sm); font-weight: 500; color: var(--foreground); }
 .forkNode[data-route="extract"] { --tone: var(--success); }
+.forkNode[data-route="hard"] { --tone: var(--accent, #ed1c24); }
 .forkNode[data-route="review"] { --tone: var(--warning); }
 .forkNode[data-route="reject"] { --tone: var(--danger); }
 .forkNode { border-color: color-mix(in oklab, var(--tone) 55%, var(--border)); }
 .forkLines { display: block; width: 100%; height: 44px; overflow: visible; }
 .forkLine { --tone: var(--text-secondary); fill: none; stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .forkLine[data-route="extract"] { --tone: var(--success); }
+.forkLine[data-route="hard"] { --tone: var(--accent, #ed1c24); }
 .forkLine[data-route="review"] { --tone: var(--warning); }
 .forkLine[data-route="reject"] { --tone: var(--danger); }
 .forkLine[data-active] { stroke: var(--tone); stroke-width: 3; stroke-dasharray: none; animation: forkIn .35s cubic-bezier(.2, .8, .2, 1) both; }
@@ -111,3 +114,5 @@
   .fork, .lane::before { display: none; }
   .step { padding: var(--space-3) var(--space-4); }
 }
+
+.why { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--foreground); }

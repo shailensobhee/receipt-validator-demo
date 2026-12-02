@@ -30,99 +30,113 @@
      "image_url": "/api/uploads/b0"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 88.4,
+     "model": "vllm-sr/d3-flash",
+     "ms": 66.2,
+     "tokens": 1495,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.978,
-       "invoice": 0.0141,
-       "other_document": 0.0046,
+       "receipt": 0.9105,
+       "invoice": 0.0789,
+       "other_document": 0.0074,
+       "several": 0.0017,
        "screenshot": 0.0005,
-       "photo": 0.0028
+       "photo": 0.0011
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.9698,
+       "label": "Total cut off or hidden",
+       "prob": 0.9355,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.0317,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.965,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0148,
+       "label": "Torn or missing piece",
+       "prob": 0.0319,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.0226,
+       "prob": 0.039,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0051,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.014,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.9298,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "easy",
+     "why": "Easy to read (93%): the small model reads it"
+    },
+    "ocr": {
+     "ms": 707.1,
+     "gpu_ms": 239.7,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 28,
+     "text": "Berqhotel\nGrosse Scheidegg\n3818 Grindelvald\nFemiTte R.Maller\nRech.Ne. 4572  30.07.2007/13:29:17\nBar  Tisch 7/01\n2xLatte Macchiato à 4.50 OF  9.00\n1x610k1  8 5.00 OHF  5.00\n1xSchve1nschn1tzel à 22.00 CHF 22.00\n1xChssspa1z11  à 18.50 CHF  18.50\nTotal:  :OF  54.50\nIncl. 7.6x MuSt54.50 CHF:  3.85\nEntsprtcht in Euro 38.33 EUR\nEs bedlente Ste: Ursula\nMvSt Ne.: 430 234\nTel.:033 853 67 16\nFax.: 033 853 67 19\nE-maiI:grossescheideggfbluevin.ch"
     },
     "extract": {
      "receipt": {
-      "store_name": "Berghotel Grosse Scheidegg",
+      "store_name": "Berqhotel",
       "date": "2007-07-30",
       "currency": "CHF",
       "items": [
        {
         "name": "Latte Macchiato",
         "quantity": 2,
-        "unit_price": 4.5,
         "amount": 9.0
        },
        {
-        "name": "Glocki",
+        "name": "610k1",
         "quantity": 1,
-        "unit_price": 5.0,
         "amount": 5.0
        },
        {
-        "name": "Schweinschnitzel",
+        "name": "Schve1nschn1tzel",
         "quantity": 1,
-        "unit_price": 22.0,
         "amount": 22.0
        },
        {
-        "name": "Chässpätzli",
+        "name": "Chssspa1z11",
         "quantity": 1,
-        "unit_price": 18.5,
         "amount": 18.5
        }
       ],
@@ -132,10 +146,10 @@
       "discount": null,
       "total": 54.5
      },
-     "model": "qwen27b",
-     "ms": 5881.6,
-     "prompt_tokens": 1476,
-     "completion_tokens": 298
+     "model": "gpt-oss-20b",
+     "ms": 3447.8,
+     "prompt_tokens": 527,
+     "completion_tokens": 359
     },
     "sumcheck": {
      "ok": true,
@@ -172,12 +186,23 @@
      "needs_review": 0
     },
     "done": {
-     "total_ms": 5998.3,
+     "total_ms": 4228.2,
      "steps": {
-      "d3": 88.4,
-      "extract": 5881.6,
-      "sumcheck": 0.05,
-      "db": 2.0
+      "d3": 66.2,
+      "ocr": 707.1,
+      "extract": 3447.8,
+      "sumcheck": 0.06,
+      "db": 1.5
+     },
+     "comparison": {
+      "image_sha256": "a5fb0c742d549190f062bc74c942482ce2cd80a2fb4752d850fa3c4f8abd0b4d",
+      "route": "extract",
+      "model": "gpt-oss-20b",
+      "routed_ms": 4221.1,
+      "all_120b_ms": 10994.7,
+      "routed_tokens": 2381,
+      "d3_tokens": 1495,
+      "all_120b_tokens": null
      }
     }
    }
@@ -202,88 +227,101 @@
      "image_url": "/api/uploads/b1"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 69.2,
+     "model": "vllm-sr/d3-flash",
+     "ms": 122.2,
+     "tokens": 3035,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.8297,
-       "invoice": 0.0282,
-       "other_document": 0.0343,
-       "screenshot": 0.0021,
-       "photo": 0.1057
+       "receipt": 0.8842,
+       "invoice": 0.0271,
+       "other_document": 0.0182,
+       "several": 0.0198,
+       "screenshot": 0.0014,
+       "photo": 0.0493
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.0399,
+       "label": "Total cut off or hidden",
+       "prob": 0.0219,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.9056,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.0108,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "bad"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.3223,
+       "label": "Torn or missing piece",
+       "prob": 0.1742,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.3903,
+       "prob": 0.2213,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0131,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0265,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.007,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "reject",
      "reasons": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.0399,
+       "label": "Total cut off or hidden",
+       "prob": 0.0219,
        "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.9056,
+       "prob": 0.0108,
        "status": "bad"
       }
      ],
-     "summary": "Whole receipt visible, Blurry text"
+     "summary": "Total cut off or hidden, Blurry text",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "reject",
+     "why": "Rejected: the small model writes the retake message"
     },
     "message": {
-     "text": "The total is cut off and the text is blurry. Please retake the photo ensuring the entire bottom of the receipt is visible and the paper is held steady so the text is sharp.",
-     "model": "qwen4b",
-     "ms": 195.0
+     "text": "The receipt is incomplete and blurry.  \nTake a new photo that shows the entire receipt from top to bottom, keep the camera steady, and make sure the text is sharp.",
+     "model": "gpt-oss-20b",
+     "ms": 671.5,
+     "tokens": 277,
+     "completion_tokens": 70
     },
     "stored": {
      "table": "rejections",
@@ -291,11 +329,21 @@
      "needs_review": 0
     },
     "done": {
-     "total_ms": 265.8,
+     "total_ms": 795.8,
      "steps": {
-      "d3": 69.2,
-      "message": 195.0,
-      "db": 1.4
+      "d3": 122.2,
+      "message": 671.5,
+      "db": 1.7
+     },
+     "comparison": {
+      "image_sha256": "9443002adc68b4c573fa616504e6af7af448ae9b791ceb359a8a24b5a989ea4f",
+      "route": "reject",
+      "model": "gpt-oss-20b",
+      "routed_ms": 793.7,
+      "all_120b_ms": 442.9,
+      "routed_tokens": 3312,
+      "d3_tokens": 3035,
+      "all_120b_tokens": null
      }
     }
    }
@@ -326,94 +374,112 @@
      "image_url": "/api/uploads/b2"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 52.9,
+     "model": "vllm-sr/d3-flash",
+     "ms": 111.8,
+     "tokens": 2244,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9502,
-       "invoice": 0.0417,
-       "other_document": 0.0045,
-       "screenshot": 0.0007,
-       "photo": 0.0029
+       "receipt": 0.8307,
+       "invoice": 0.155,
+       "other_document": 0.0088,
+       "several": 0.0034,
+       "screenshot": 0.0006,
+       "photo": 0.0014
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.9089,
+       "label": "Total cut off or hidden",
+       "prob": 0.9291,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.027,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.9739,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0473,
+       "label": "Torn or missing piece",
+       "prob": 0.0861,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.0225,
+       "prob": 0.0324,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0039,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0059,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.9522,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "easy",
+     "why": "Easy to read (95%): the small model reads it"
+    },
+    "ocr": {
+     "ms": 422.2,
+     "gpu_ms": 235.2,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 32,
+     "text": "INVOICE\nTatle 1047  Talce Away\nBI No 301904  COMPLETED\nDate  14 0551\nItem Name  Qty  Price(RM)\nMATCHA GELATO  15.00\nSINGLE\nDiscount (20 00%)  -3.00\nSub Total  12.00\nRounding  00\n12.00\nCash  12.00\nChange  0.00\nCode  Amount  Tax\n@0%  1200  0.00\nPlease Come Again\nPrinsed at"
     },
     "extract": {
      "receipt": {
       "store_name": null,
-      "date": null,
+      "date": "2023-05-14",
       "currency": "RM",
       "items": [
        {
-        "name": "MATCHA GELATO SINGLE",
+        "name": "MATCHA GELATO",
         "quantity": 1,
-        "unit_price": 15,
-        "amount": 15
+        "unit_price": null,
+        "amount": 15.0
        }
       ],
-      "subtotal": 12,
-      "tax": 0,
+      "subtotal": 12.0,
+      "tax": 0.0,
       "service_charge": null,
-      "discount": 3,
-      "total": 12
+      "discount": 3.0,
+      "total": 12.0
      },
-     "model": "qwen27b",
-     "ms": 2366.6,
-     "prompt_tokens": 1662,
-     "completion_tokens": 122
+     "model": "gpt-oss-20b",
+     "ms": 2831.1,
+     "prompt_tokens": 420,
+     "completion_tokens": 296
     },
     "sumcheck": {
      "ok": true,
@@ -431,6 +497,12 @@
        "detail": "subtotal 12; total 12"
       },
       {
+       "name": "date",
+       "label": "The date is a real date",
+       "ok": true,
+       "detail": "2023-05-14"
+      },
+      {
        "name": "total_positive",
        "label": "The total is above zero",
        "ok": true,
@@ -444,12 +516,23 @@
      "needs_review": 0
     },
     "done": {
-     "total_ms": 2442.8,
+     "total_ms": 3367.1,
      "steps": {
-      "d3": 52.9,
-      "extract": 2366.6,
-      "sumcheck": 0.04,
-      "db": 1.9
+      "d3": 111.8,
+      "ocr": 422.2,
+      "extract": 2831.1,
+      "sumcheck": 0.06,
+      "db": 1.6
+     },
+     "comparison": {
+      "image_sha256": "b440cbd9917978d9fc5be758dc039b1df50ad10cbce73a3bcbab8238eed5e7c5",
+      "route": "extract",
+      "model": "gpt-oss-20b",
+      "routed_ms": 3365.1,
+      "all_120b_ms": 6834.5,
+      "routed_tokens": 2960,
+      "d3_tokens": 2244,
+      "all_120b_tokens": null
      }
     }
    }
@@ -457,13 +540,11 @@
   {
    "label": {
     "file": "04_bad_crumpled.jpg",
-    "group": "bad",
-    "label": "Crumpled receipt",
+    "group": "good",
+    "label": "Crumpled but readable",
     "source": "user",
-    "expected_route": "reject",
-    "problems": [
-     "damaged"
-    ]
+    "expected_route": "extract",
+    "problems": []
    },
    "events": {
     "received": {
@@ -474,94 +555,171 @@
      "image_url": "/api/uploads/b3"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 91.9,
+     "model": "vllm-sr/d3-flash",
+     "ms": 163.6,
+     "tokens": 4071,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9929,
-       "invoice": 0.0018,
-       "other_document": 0.0021,
-       "screenshot": 0.0002,
-       "photo": 0.0029
+       "receipt": 0.9794,
+       "invoice": 0.0119,
+       "other_document": 0.0019,
+       "several": 0.0039,
+       "screenshot": 0.0003,
+       "photo": 0.0026
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.9505,
+       "label": "Total cut off or hidden",
+       "prob": 0.914,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.0536,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.9014,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.7309,
+       "label": "Torn or missing piece",
+       "prob": 0.1228,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
-       "status": "bad"
+       "threshold": 0.7,
+       "borderline_from": 0.55,
+       "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.0333,
+       "prob": 0.0841,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0072,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0091,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
+      }
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.834,
+      "threshold": 0.65
+     }
+    },
+    "route": {
+     "route": "extract",
+     "reasons": [],
+     "summary": "Readable receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "easy",
+     "why": "Easy to read (83%): the small model reads it"
+    },
+    "ocr": {
+     "ms": 939.2,
+     "gpu_ms": 245.5,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 31,
+     "text": "Time:12:37 pm\nDate: 4/27/18  Tony's Pizzeria  401-789-8383\n#40\nFor Here  87\nCustomer Name:  Shannon\nOrder Taker:  Sm Cheese Pizza  $9.98\nSweetened Iced Tea Fountain  Pepperoni  $2.89\n$12.87\nSubtotal  $0.90\nTax  $13.77\nTotal  $20.00\nCash  $6.23\nChange  $0.00\nBalance Due\name\nEmail\nCe11 PhUre#\nFor Here"
+    },
+    "extract": {
+     "receipt": {
+      "store_name": "Tony's Pizzeria",
+      "date": "2018-04-27",
+      "currency": "$",
+      "items": [
+       {
+        "name": "Sm Cheese Pizza",
+        "quantity": 1,
+        "unit_price": null,
+        "amount": 9.98
+       },
+       {
+        "name": "Sweetened Iced Tea Fountain  Pepperoni",
+        "quantity": 1,
+        "unit_price": null,
+        "amount": 2.89
+       }
+      ],
+      "subtotal": 0.9,
+      "tax": 13.77,
+      "service_charge": null,
+      "discount": null,
+      "total": 20.0
+     },
+     "model": "gpt-oss-20b",
+     "ms": 5907.1,
+     "prompt_tokens": 425,
+     "completion_tokens": 620
+    },
+    "sumcheck": {
+     "ok": false,
+     "checks": [
+      {
+       "name": "items_sum",
+       "label": "Items add up to the subtotal",
+       "ok": false,
+       "detail": "9.98 + 2.89 = 12.87; subtotal 0.90"
+      },
+      {
+       "name": "total",
+       "label": "Subtotal plus tax and service gives the total",
+       "ok": false,
+       "detail": "0.90 + tax 13.77 = 14.67; total 20.00"
+      },
+      {
+       "name": "date",
+       "label": "The date is a real date",
+       "ok": true,
+       "detail": "2018-04-27"
+      },
+      {
+       "name": "total_positive",
+       "label": "The total is above zero",
+       "ok": true,
+       "detail": "20.00"
       }
      ]
     },
-    "route": {
-     "route": "reject",
-     "reasons": [
-      {
-       "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.7309,
-       "status": "bad"
-      }
-     ],
-     "summary": "Torn, crumpled or stained"
-    },
-    "message": {
-     "text": "The receipt is crumpled, torn, faded, or stained. Please retake a clear photo of the paper receipt on a flat surface.",
-     "model": "qwen4b",
-     "ms": 162.4
-    },
     "stored": {
-     "table": "rejections",
-     "id": 2,
-     "needs_review": 0
+     "table": "receipts",
+     "id": 3,
+     "needs_review": 1
     },
     "done": {
-     "total_ms": 256.4,
+     "total_ms": 7012.3,
      "steps": {
-      "d3": 91.9,
-      "message": 162.4,
-      "db": 1.6
+      "d3": 163.6,
+      "ocr": 939.2,
+      "extract": 5907.1,
+      "sumcheck": 0.05,
+      "db": 1.8
+     },
+     "comparison": {
+      "image_sha256": "19be7557c57c91eda67057595d0a6ee2dde87a68489fc4e8ba427577ded136e9",
+      "route": "extract",
+      "model": "gpt-oss-20b",
+      "routed_ms": 7009.9,
+      "all_120b_ms": 8818.7,
+      "routed_tokens": 5116,
+      "d3_tokens": 4071,
+      "all_120b_tokens": null
      }
     }
    }
@@ -597,70 +755,88 @@
      "image_url": "/api/uploads/b4"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 50.5,
+     "model": "vllm-sr/d3-flash",
+     "ms": 73.3,
+     "tokens": 1782,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9275,
-       "invoice": 0.0223,
-       "other_document": 0.0227,
-       "screenshot": 0.0064,
-       "photo": 0.0211
+       "receipt": 0.8953,
+       "invoice": 0.0745,
+       "other_document": 0.0145,
+       "several": 0.0027,
+       "screenshot": 0.0089,
+       "photo": 0.004
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.8794,
+       "label": "Total cut off or hidden",
+       "prob": 0.9726,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.0434,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.9605,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0497,
+       "label": "Torn or missing piece",
+       "prob": 0.0266,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.0093,
+       "prob": 0.0312,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0093,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0106,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.9051,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "easy",
+     "why": "Easy to read (91%): the small model reads it"
+    },
+    "ocr": {
+     "ms": 331.7,
+     "gpu_ms": 219.8,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 29,
+     "text": "CASH RECEIPT\nShop Name:  Shop Address\nDate:  Maow\nManager:  Maks Miler\nDescription  Price\nLorem ipsum  $4.25\nIpsum dolor sit  $110\nDolor sit amet onsectetur  $4.00\nNemo enim ipsam  $21.55\nQuis autem vel eum  $6.90\nUt enim ad minima  $15.50\nBut I must explain  $9.99\nTax  35.55\nTotal  $63.38\nTHANK YOU!\n#854925593559346#"
     },
     "extract": {
      "receipt": {
@@ -671,65 +847,65 @@
        {
         "name": "Lorem ipsum",
         "quantity": 1,
-        "unit_price": 4.25,
+        "unit_price": null,
         "amount": 4.25
        },
        {
         "name": "Ipsum dolor sit",
         "quantity": 1,
-        "unit_price": 1.1,
-        "amount": 1.1
+        "unit_price": null,
+        "amount": 110
        },
        {
         "name": "Dolor sit amet onsectetur",
         "quantity": 1,
-        "unit_price": 4,
+        "unit_price": null,
         "amount": 4
        },
        {
         "name": "Nemo enim ipsam",
         "quantity": 1,
-        "unit_price": 21.55,
+        "unit_price": null,
         "amount": 21.55
        },
        {
         "name": "Quis autem vel eum",
         "quantity": 1,
-        "unit_price": 6.99,
-        "amount": 6.99
+        "unit_price": null,
+        "amount": 6.9
        },
        {
         "name": "Ut enim ad minima",
         "quantity": 1,
-        "unit_price": 15.5,
+        "unit_price": null,
         "amount": 15.5
        },
        {
         "name": "But I must explain",
         "quantity": 1,
-        "unit_price": 9.99,
+        "unit_price": null,
         "amount": 9.99
        }
       ],
       "subtotal": null,
-      "tax": 5.55,
+      "tax": 35.55,
       "service_charge": null,
       "discount": null,
       "total": 63.38
      },
-     "model": "qwen27b",
-     "ms": 6922.1,
-     "prompt_tokens": 1135,
-     "completion_tokens": 407
+     "model": "gpt-oss-20b",
+     "ms": 3791.3,
+     "prompt_tokens": 422,
+     "completion_tokens": 397
     },
     "sumcheck": {
-     "ok": true,
+     "ok": false,
      "checks": [
       {
        "name": "items_sum",
        "label": "Items add up to the total",
-       "ok": true,
-       "detail": "4.25 + 1.10 + 4.00 + 21.55 + 6.99 + 15.50 + ... = 63.38; total 63.38"
+       "ok": false,
+       "detail": "4.25 + 110.00 + 4.00 + 21.55 + 6.90 + 15.50 + ... = 172.19; total 63.38"
       },
       {
        "name": "total_positive",
@@ -741,16 +917,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 3,
-     "needs_review": 0
+     "id": 4,
+     "needs_review": 1
     },
     "done": {
-     "total_ms": 6987.1,
+     "total_ms": 4198.4,
      "steps": {
-      "d3": 50.5,
-      "extract": 6922.1,
+      "d3": 73.3,
+      "ocr": 331.7,
+      "extract": 3791.3,
       "sumcheck": 0.04,
-      "db": 1.7
+      "db": 1.8
+     },
+     "comparison": {
+      "image_sha256": "0b3324e4f39d86975ce7219ef7ab320783e3cbfa1d3ce29d79afc6c5f5a02939",
+      "route": "extract",
+      "model": "gpt-oss-20b",
+      "routed_ms": 4196.3,
+      "all_120b_ms": 7135.1,
+      "routed_tokens": 2601,
+      "d3_tokens": 1782,
+      "all_120b_tokens": null
      }
     }
    }
@@ -763,7 +950,6 @@
     "source": "user",
     "expected_route": "reject",
     "problems": [
-     "damaged",
      "blurry"
     ]
    },
@@ -776,112 +962,123 @@
      "image_url": "/api/uploads/b5"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 51.1,
+     "model": "vllm-sr/d3-flash",
+     "ms": 63.8,
+     "tokens": 1439,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.8413,
-       "invoice": 0.0317,
-       "other_document": 0.0649,
-       "screenshot": 0.0031,
-       "photo": 0.059
+       "receipt": 0.7725,
+       "invoice": 0.0691,
+       "other_document": 0.0553,
+       "several": 0.0226,
+       "screenshot": 0.0043,
+       "photo": 0.0762
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.1688,
+       "label": "Total cut off or hidden",
+       "prob": 0.0573,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
-       "status": "borderline"
+       "threshold": 0.35,
+       "borderline_from": 0.7,
+       "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.9129,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.0594,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "bad"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.5717,
+       "label": "Torn or missing piece",
+       "prob": 0.3853,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
-       "status": "borderline"
+       "threshold": 0.7,
+       "borderline_from": 0.55,
+       "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.6898,
+       "prob": 0.1991,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
-       "status": "bad"
+       "threshold": 0.83,
+       "borderline_from": 0.54,
+       "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0402,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.3074,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.0281,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "reject",
      "reasons": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.1688,
-       "status": "borderline"
+       "label": "Total cut off or hidden",
+       "prob": 0.0573,
+       "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.9129,
-       "status": "bad"
-      },
-      {
-       "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.5717,
-       "status": "borderline"
-      },
-      {
-       "key": "glare",
-       "label": "Glare or heavy shadow",
-       "prob": 0.6898,
+       "prob": 0.0594,
        "status": "bad"
       }
      ],
-     "summary": "Blurry text, Glare or heavy shadow"
+     "summary": "Total cut off or hidden, Blurry text",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "reject",
+     "why": "Rejected: the small model writes the retake message"
     },
     "message": {
-     "text": "The text is blurry and there is glare covering part of the receipt. Please retake the photo by holding the device steady and moving it slightly to avoid the light reflection.",
-     "model": "qwen4b",
-     "ms": 180.5
+     "text": "The receipt is incomplete and blurry.  \nTake a new photo that shows the entire receipt from top to bottom, keep the camera steady, and make sure the text is sharp.",
+     "model": "gpt-oss-20b",
+     "ms": 673.5,
+     "tokens": 277,
+     "completion_tokens": 70
     },
     "stored": {
      "table": "rejections",
-     "id": 3,
+     "id": 2,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 233.7,
+     "total_ms": 739.0,
      "steps": {
-      "d3": 51.1,
-      "message": 180.5,
-      "db": 1.8
+      "d3": 63.8,
+      "message": 673.5,
+      "db": 1.4
+     },
+     "comparison": {
+      "image_sha256": "ed0552cc207a39ff853273099ce85542f7f86439607217a302023071741b6d1d",
+      "route": "reject",
+      "model": "gpt-oss-20b",
+      "routed_ms": 737.3,
+      "all_120b_ms": 3030.1,
+      "routed_tokens": 1716,
+      "d3_tokens": 1439,
+      "all_120b_tokens": null
      }
     }
    }
@@ -889,10 +1086,10 @@
   {
    "label": {
     "file": "07_borderline_faded_creased.jpg",
-    "group": "borderline",
-    "label": "Faded and creased (CORD)",
+    "group": "good",
+    "label": "Faded and creased, readable (CORD)",
     "source": "cord",
-    "expected_route": "review",
+    "expected_route": "extract",
     "cord_index": 19,
     "gt": {
      "menu": [
@@ -925,77 +1122,88 @@
      "image_url": "/api/uploads/b6"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 110.7,
+     "model": "vllm-sr/d3-flash",
+     "ms": 172.5,
+     "tokens": 4337,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9557,
-       "invoice": 0.0259,
-       "other_document": 0.0105,
-       "screenshot": 0.0008,
-       "photo": 0.0071
+       "receipt": 0.8481,
+       "invoice": 0.1067,
+       "other_document": 0.0232,
+       "several": 0.0117,
+       "screenshot": 0.0021,
+       "photo": 0.0083
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.454,
+       "label": "Total cut off or hidden",
+       "prob": 0.9584,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.2818,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.7757,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.5342,
+       "label": "Torn or missing piece",
+       "prob": 0.4436,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
-       "status": "borderline"
+       "threshold": 0.7,
+       "borderline_from": 0.55,
+       "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.1342,
+       "prob": 0.4709,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0273,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0173,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.649,
+      "threshold": 0.65
+     }
     },
     "route": {
-     "route": "review",
-     "reasons": [
-      {
-       "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.5342,
-       "status": "borderline"
-      }
-     ],
-     "summary": "Torn, crumpled or stained"
+     "route": "extract",
+     "reasons": [],
+     "summary": "Readable receipt",
+     "model": "oss120b",
+     "model_label": "gpt-oss-120b",
+     "lane": "hard",
+     "why": "Hard to read (65%): the big model reads it"
+    },
+    "ocr": {
+     "ms": 1209.4,
+     "gpu_ms": 165.5,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 9,
+     "text": "N\n80\n4 AMBUSH DBL CHS 60000\n10 AM8USH CHS BUR 10000Q\nNET SALES  160000\n16000\nROT ANOUE  176000"
     },
     "extract": {
      "receipt": {
@@ -1011,34 +1219,34 @@
        {
         "name": "AMBUSH CHS BUR",
         "quantity": 10,
-        "amount": 100000
+        "amount": 10000
        }
       ],
       "subtotal": 160000,
-      "tax": 16000,
+      "tax": null,
       "service_charge": null,
       "discount": null,
       "total": 176000
      },
-     "model": "qwen27b",
-     "ms": 3116.3,
-     "prompt_tokens": 1631,
-     "completion_tokens": 164
+     "model": "gpt-oss-120b",
+     "ms": 6060.1,
+     "prompt_tokens": 343,
+     "completion_tokens": 423
     },
     "sumcheck": {
-     "ok": true,
+     "ok": false,
      "checks": [
       {
        "name": "items_sum",
        "label": "Items add up to the subtotal",
-       "ok": true,
-       "detail": "60,000 + 100,000 = 160,000; subtotal 160,000"
+       "ok": false,
+       "detail": "60,000 + 10,000 = 70,000; subtotal 160,000"
       },
       {
        "name": "total",
        "label": "Subtotal plus tax and service gives the total",
-       "ok": true,
-       "detail": "160,000 + tax 16,000 = 176,000; total 176,000"
+       "ok": false,
+       "detail": "subtotal 160,000; total 176,000"
       },
       {
        "name": "total_positive",
@@ -1050,16 +1258,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 4,
+     "id": 5,
      "needs_review": 1
     },
     "done": {
-     "total_ms": 3255.5,
+     "total_ms": 7444.2,
      "steps": {
-      "d3": 110.7,
-      "extract": 3116.3,
+      "d3": 172.5,
+      "ocr": 1209.4,
+      "extract": 6060.1,
       "sumcheck": 0.03,
-      "db": 1.4
+      "db": 1.6
+     },
+     "comparison": {
+      "image_sha256": "6484ba22cebf369cd831ba83de2fc5837e66d30a29ac4d50e6e4235642742316",
+      "route": "extract",
+      "model": "gpt-oss-120b",
+      "routed_ms": 7442.0,
+      "all_120b_ms": 7269.5,
+      "routed_tokens": 5103,
+      "d3_tokens": 4337,
+      "all_120b_tokens": 766
      }
     }
    }
@@ -1102,70 +1321,88 @@
      "image_url": "/api/uploads/b7"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 180.0,
+     "model": "vllm-sr/d3-flash",
+     "ms": 233.2,
+     "tokens": 6311,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9563,
-       "invoice": 0.0171,
-       "other_document": 0.0127,
-       "screenshot": 0.0011,
-       "photo": 0.0129
+       "receipt": 0.9391,
+       "invoice": 0.045,
+       "other_document": 0.0078,
+       "several": 0.0027,
+       "screenshot": 0.0013,
+       "photo": 0.0041
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.3375,
+       "label": "Total cut off or hidden",
+       "prob": 0.9655,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.3152,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.7454,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.2101,
+       "label": "Torn or missing piece",
+       "prob": 0.1755,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.3085,
+       "prob": 0.3594,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0285,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0096,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.3358,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss120b",
+     "model_label": "gpt-oss-120b",
+     "lane": "hard",
+     "why": "Hard to read (34%): the big model reads it"
+    },
+    "ocr": {
+     "ms": 570.1,
+     "gpu_ms": 157.6,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 10,
+     "text": "J.STB PROMO  17500\nY.B.BAT  46000\nY.BASO PROM  27500\nTOTAL  91000\nCASH  91000"
     },
     "extract": {
      "receipt": {
@@ -1174,7 +1411,7 @@
       "currency": null,
       "items": [
        {
-        "name": "J.STB PROMO",
+        "name": "J.STB PROM",
         "quantity": 1,
         "amount": 17500
        },
@@ -1193,12 +1430,12 @@
       "tax": null,
       "service_charge": null,
       "discount": null,
-      "total": 91000
+      "total": 91000.0
      },
-     "model": "qwen27b",
-     "ms": 3366.8,
-     "prompt_tokens": 1476,
-     "completion_tokens": 184
+     "model": "gpt-oss-120b",
+     "ms": 3860.5,
+     "prompt_tokens": 338,
+     "completion_tokens": 268
     },
     "sumcheck": {
      "ok": true,
@@ -1219,16 +1456,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 5,
+     "id": 6,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 3580.6,
+     "total_ms": 4690.5,
      "steps": {
-      "d3": 180.0,
-      "extract": 3366.8,
-      "sumcheck": 0.02,
-      "db": 2.0
+      "d3": 233.2,
+      "ocr": 570.1,
+      "extract": 3860.5,
+      "sumcheck": 0.04,
+      "db": 1.6
+     },
+     "comparison": {
+      "image_sha256": "33236bffdb1146644173f4264c1b5dc1ddb8f67d216f55ba831f0ecc94e5c8a2",
+      "route": "extract",
+      "model": "gpt-oss-120b",
+      "routed_ms": 4663.8,
+      "all_120b_ms": 4430.6,
+      "routed_tokens": 6917,
+      "d3_tokens": 6311,
+      "all_120b_tokens": 606
      }
     }
    }
@@ -1253,112 +1501,117 @@
      "image_url": "/api/uploads/b8"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 56.7,
+     "model": "vllm-sr/d3-flash",
+     "ms": 90.6,
+     "tokens": 2307,
      "kind": {
-      "choice": "receipt",
+      "choice": "several",
       "probabilities": {
-       "receipt": 0.826,
-       "invoice": 0.0265,
-       "other_document": 0.0386,
-       "screenshot": 0.0022,
-       "photo": 0.1067
+       "receipt": 0.0224,
+       "invoice": 0.0029,
+       "other_document": 0.0021,
+       "several": 0.9696,
+       "screenshot": 0.0001,
+       "photo": 0.0029
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.0474,
+       "label": "Total cut off or hidden",
+       "prob": 0.3357,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.739,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
-       "status": "bad"
+       "prob": 0.584,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
+       "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.6636,
+       "label": "Torn or missing piece",
+       "prob": 0.3235,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
-       "status": "bad"
+       "threshold": 0.7,
+       "borderline_from": 0.55,
+       "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.3631,
+       "prob": 0.2852,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.8601,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.1215,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
-       "status": "bad"
+       "threshold": 0.73,
+       "borderline_from": 0.55,
+       "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.1093,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "reject",
      "reasons": [
       {
-       "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.0474,
-       "status": "bad"
-      },
-      {
-       "key": "blurry",
-       "label": "Blurry text",
-       "prob": 0.739,
-       "status": "bad"
-      },
-      {
-       "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.6636,
-       "status": "bad"
-      },
-      {
        "key": "multiple",
        "label": "More than one receipt",
-       "prob": 0.8601,
+       "prob": 0.9696,
        "status": "bad"
       }
      ],
-     "summary": "Whole receipt visible, Blurry text, Torn, crumpled or stained, More than one receipt"
+     "summary": "More than one receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "reject",
+     "why": "Rejected: the small model writes the retake message"
     },
     "message": {
-     "text": "The photo is blurry, cut off, and shows multiple receipts instead of just one. Please retake the picture by holding the phone steady, ensuring the entire receipt is visible, and making sure only one receipt is in the frame.",
-     "model": "qwen4b",
-     "ms": 225.0
+     "text": "The photo shows more than one receipt. Please take a picture of a single receipt only.",
+     "model": "gpt-oss-20b",
+     "ms": 847.8,
+     "tokens": 269,
+     "completion_tokens": 88
     },
     "stored": {
      "table": "rejections",
-     "id": 4,
+     "id": 3,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 283.6,
+     "total_ms": 940.0,
      "steps": {
-      "d3": 56.7,
-      "message": 225.0,
-      "db": 1.6
+      "d3": 90.6,
+      "message": 847.8,
+      "db": 1.3
+     },
+     "comparison": {
+      "image_sha256": "b6654c85e2d86748952e719d90a33cd3531d67df3c38b7114e83db7e7a2bd7ab",
+      "route": "reject",
+      "model": "gpt-oss-20b",
+      "routed_ms": 938.4,
+      "all_120b_ms": 3742.6,
+      "routed_tokens": 2576,
+      "d3_tokens": 2307,
+      "all_120b_tokens": null
      }
     }
    }
@@ -1405,70 +1658,88 @@
      "image_url": "/api/uploads/b9"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 176.7,
+     "model": "vllm-sr/d3-flash",
+     "ms": 206.3,
+     "tokens": 5639,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.987,
-       "invoice": 0.0042,
-       "other_document": 0.0039,
-       "screenshot": 0.0005,
-       "photo": 0.0044
+       "receipt": 0.932,
+       "invoice": 0.0496,
+       "other_document": 0.0031,
+       "several": 0.0078,
+       "screenshot": 0.0012,
+       "photo": 0.0062
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.7547,
+       "label": "Total cut off or hidden",
+       "prob": 0.9505,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.13,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.7266,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.3123,
+       "label": "Torn or missing piece",
+       "prob": 0.1492,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.1183,
+       "prob": 0.2589,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0212,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0185,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.2679,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss120b",
+     "model_label": "gpt-oss-120b",
+     "lane": "hard",
+     "why": "Hard to read (27%): the big model reads it"
+    },
+    "ocr": {
+     "ms": 1631.6,
+     "gpu_ms": 169.5,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 13,
+     "text": "1 EGG TART  13,000\n2 CHOCO CUSARD PASTRY  24,000\n1  REDBEAN BREAD  9,000\nTOTAL  46,000\nCASH  50,000\nCHANCE  4,000"
     },
     "extract": {
      "receipt": {
@@ -1482,7 +1753,7 @@
         "amount": 13000
        },
        {
-        "name": "CHOCO CUSTARD PASTRY",
+        "name": "CHOCO CUSARD PASTRY",
         "quantity": 2,
         "amount": 24000
        },
@@ -1496,12 +1767,12 @@
       "tax": null,
       "service_charge": null,
       "discount": null,
-      "total": 46000
+      "total": 46000.0
      },
-     "model": "qwen27b",
-     "ms": 3539.9,
-     "prompt_tokens": 1631,
-     "completion_tokens": 187
+     "model": "gpt-oss-120b",
+     "ms": 5902.3,
+     "prompt_tokens": 359,
+     "completion_tokens": 412
     },
     "sumcheck": {
      "ok": true,
@@ -1522,16 +1793,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 6,
+     "id": 7,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 3763.5,
+     "total_ms": 7773.1,
      "steps": {
-      "d3": 176.7,
-      "extract": 3539.9,
-      "sumcheck": 0.02,
-      "db": 1.8
+      "d3": 206.3,
+      "ocr": 1631.6,
+      "extract": 5902.3,
+      "sumcheck": 0.05,
+      "db": 1.5
+     },
+     "comparison": {
+      "image_sha256": "9b552fed0a9547a49b511e914c3178d1fcc9ec2d6d57001896552d39ac67c685",
+      "route": "extract",
+      "model": "gpt-oss-120b",
+      "routed_ms": 7740.2,
+      "all_120b_ms": 7533.9,
+      "routed_tokens": 6410,
+      "d3_tokens": 5639,
+      "all_120b_tokens": 771
      }
     }
    }
@@ -1556,65 +1838,72 @@
      "image_url": "/api/uploads/b10"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 56.4,
+     "model": "vllm-sr/d3-flash",
+     "ms": 87.8,
+     "tokens": 2279,
      "kind": {
       "choice": "other_document",
       "probabilities": {
-       "receipt": 0.0288,
-       "invoice": 0.1206,
-       "other_document": 0.7926,
-       "screenshot": 0.0022,
-       "photo": 0.0559
+       "receipt": 0.021,
+       "invoice": 0.0303,
+       "other_document": 0.9419,
+       "several": 0.0038,
+       "screenshot": 0.001,
+       "photo": 0.0021
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.1841,
+       "label": "Total cut off or hidden",
+       "prob": 0.0339,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
-       "status": "borderline"
+       "threshold": 0.35,
+       "borderline_from": 0.7,
+       "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.1485,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.7209,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0321,
+       "label": "Torn or missing piece",
+       "prob": 0.0515,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.0605,
+       "prob": 0.1055,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.019,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0195,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.5784,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "reject",
@@ -1622,28 +1911,44 @@
       {
        "key": "kind",
        "label": "Another document, not a receipt",
-       "prob": 0.7926,
+       "prob": 0.9419,
        "status": "bad"
       }
      ],
-     "summary": "Another document, not a receipt"
+     "summary": "Another document, not a receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "reject",
+     "why": "Rejected: the small model writes the retake message"
     },
     "message": {
-     "text": "This image appears to be a different document, not a receipt. Please take a photo of the actual paper receipt.",
-     "model": "qwen4b",
-     "ms": 143.0
+     "text": "The photo is not a receipt. Please take a clear picture of the paper receipt.",
+     "model": "gpt-oss-20b",
+     "ms": 600.9,
+     "tokens": 245,
+     "completion_tokens": 62
     },
     "stored": {
      "table": "rejections",
-     "id": 5,
+     "id": 4,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 201.2,
+     "total_ms": 690.3,
      "steps": {
-      "d3": 56.4,
-      "message": 143.0,
-      "db": 1.6
+      "d3": 87.8,
+      "message": 600.9,
+      "db": 1.2
+     },
+     "comparison": {
+      "image_sha256": "ca68c5fff0f8a684a74748f2443ca8aacd2e085e483df8deeaabe4ef829764fa",
+      "route": "reject",
+      "model": "gpt-oss-20b",
+      "routed_ms": 688.7,
+      "all_120b_ms": 2127.0,
+      "routed_tokens": 2524,
+      "d3_tokens": 2279,
+      "all_120b_tokens": null
      }
     }
    }
@@ -1682,80 +1987,99 @@
      "image_url": "/api/uploads/b11"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 91.5,
+     "model": "vllm-sr/d3-flash",
+     "ms": 154.4,
+     "tokens": 4337,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9844,
-       "invoice": 0.0052,
-       "other_document": 0.0044,
-       "screenshot": 0.0004,
-       "photo": 0.0055
+       "receipt": 0.9619,
+       "invoice": 0.0277,
+       "other_document": 0.0031,
+       "several": 0.0024,
+       "screenshot": 0.0008,
+       "photo": 0.0041
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.9165,
+       "label": "Total cut off or hidden",
+       "prob": 0.961,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.144,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.8495,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0699,
+       "label": "Torn or missing piece",
+       "prob": 0.1441,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.2227,
+       "prob": 0.2237,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.005,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0079,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.6944,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "easy",
+     "why": "Easy to read (69%): the small model reads it"
+    },
+    "ocr": {
+     "ms": 950.7,
+     "gpu_ms": 149.8,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 12,
+     "text": "CINNAMONSUGAR\n1  X 17,000  17,000\nSUB TOTAL  17,000\nGRANDTOTAL  17,000\nCASHIDR  20,000\nCHANGEDUE  3,000"
     },
     "extract": {
      "receipt": {
-      "store_name": "Auntie Anne's",
+      "store_name": null,
       "date": null,
-      "currency": "IDR",
+      "currency": null,
       "items": [
        {
-        "name": "CINNAMON SUGAR",
+        "name": "CINNAMONSUGAR",
         "quantity": 1,
+        "unit_price": null,
         "amount": 17000
        }
       ],
@@ -1765,10 +2089,10 @@
       "discount": null,
       "total": 17000
      },
-     "model": "qwen27b",
-     "ms": 2457.9,
-     "prompt_tokens": 1631,
-     "completion_tokens": 126
+     "model": "gpt-oss-20b",
+     "ms": 1806.2,
+     "prompt_tokens": 351,
+     "completion_tokens": 188
     },
     "sumcheck": {
      "ok": true,
@@ -1795,16 +2119,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 7,
+     "id": 8,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 2578.7,
+     "total_ms": 2913.7,
      "steps": {
-      "d3": 91.5,
-      "extract": 2457.9,
+      "d3": 154.4,
+      "ocr": 950.7,
+      "extract": 1806.2,
       "sumcheck": 0.03,
-      "db": 2.1
+      "db": 1.8
+     },
+     "comparison": {
+      "image_sha256": "24dccf7e0025593ee78236e10879c23ddf1abcfa687560d9ba107f101763dcb6",
+      "route": "extract",
+      "model": "gpt-oss-20b",
+      "routed_ms": 2911.3,
+      "all_120b_ms": 4017.1,
+      "routed_tokens": 4876,
+      "d3_tokens": 4337,
+      "all_120b_tokens": null
      }
     }
    }
@@ -1829,106 +2164,123 @@
      "image_url": "/api/uploads/b12"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 67.3,
+     "model": "vllm-sr/d3-flash",
+     "ms": 102.0,
+     "tokens": 2825,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.3462,
-       "invoice": 0.1578,
-       "other_document": 0.2152,
-       "screenshot": 0.0058,
-       "photo": 0.275
+       "receipt": 0.4322,
+       "invoice": 0.1585,
+       "other_document": 0.2433,
+       "several": 0.0238,
+       "screenshot": 0.0072,
+       "photo": 0.1351
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.0324,
+       "label": "Total cut off or hidden",
+       "prob": 0.0218,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.9121,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.0317,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "bad"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0511,
+       "label": "Torn or missing piece",
+       "prob": 0.1584,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.6837,
+       "prob": 0.1564,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
-       "status": "bad"
+       "threshold": 0.83,
+       "borderline_from": 0.54,
+       "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0178,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0752,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.0163,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "reject",
      "reasons": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.0324,
+       "label": "Total cut off or hidden",
+       "prob": 0.0218,
        "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.9121,
-       "status": "bad"
-      },
-      {
-       "key": "glare",
-       "label": "Glare or heavy shadow",
-       "prob": 0.6837,
+       "prob": 0.0317,
        "status": "bad"
       }
      ],
-     "summary": "Whole receipt visible, Blurry text, Glare or heavy shadow"
+     "summary": "Total cut off or hidden, Blurry text",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "reject",
+     "why": "Rejected: the small model writes the retake message"
     },
     "message": {
-     "text": "The receipt is blurry, cut off, and has glare, so please retake a clear photo of the entire paper receipt without shadows.",
-     "model": "qwen4b",
-     "ms": 156.8
+     "text": "The receipt is incomplete and blurry.  \nMake sure the whole receipt fits in the frame and the text is sharp—hold the camera steady and take a clear, full‑view photo.",
+     "model": "gpt-oss-20b",
+     "ms": 587.2,
+     "tokens": 268,
+     "completion_tokens": 61
     },
     "stored": {
      "table": "rejections",
-     "id": 6,
+     "id": 5,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 225.8,
+     "total_ms": 691.2,
      "steps": {
-      "d3": 67.3,
-      "message": 156.8,
-      "db": 1.5
+      "d3": 102.0,
+      "message": 587.2,
+      "db": 1.7
+     },
+     "comparison": {
+      "image_sha256": "03ee37f21373f01dc4b92f9194bcc5fa642442c056116fc3ef510b1f282ba096",
+      "route": "reject",
+      "model": "gpt-oss-20b",
+      "routed_ms": 689.2,
+      "all_120b_ms": 626.1,
+      "routed_tokens": 3093,
+      "d3_tokens": 2825,
+      "all_120b_tokens": null
      }
     }
    }
@@ -1970,74 +2322,92 @@
      "image_url": "/api/uploads/b13"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 91.5,
+     "model": "vllm-sr/d3-flash",
+     "ms": 151.8,
+     "tokens": 4337,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.989,
-       "invoice": 0.0022,
-       "other_document": 0.0029,
-       "screenshot": 0.0004,
-       "photo": 0.0055
+       "receipt": 0.9652,
+       "invoice": 0.0262,
+       "other_document": 0.0019,
+       "several": 0.002,
+       "screenshot": 0.0007,
+       "photo": 0.004
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.8433,
+       "label": "Total cut off or hidden",
+       "prob": 0.9789,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.2898,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.7264,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0988,
+       "label": "Torn or missing piece",
+       "prob": 0.0938,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.4014,
+       "prob": 0.261,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0078,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0104,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.5687,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss120b",
+     "model_label": "gpt-oss-120b",
+     "lane": "hard",
+     "why": "Hard to read (57%): the big model reads it"
+    },
+    "ocr": {
+     "ms": 1285.7,
+     "gpu_ms": 150.7,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 12,
+     "text": "1  Lemon Tea (L)  25.000\n1  Caramel Small  38.000\nTOTAL  63.000\nCASH  70.000\nCHANGED  7.000"
     },
     "extract": {
      "receipt": {
-      "store_name": "XXI cafe",
+      "store_name": null,
       "date": null,
       "currency": null,
       "items": [
@@ -2052,25 +2422,31 @@
         "amount": 38000
        }
       ],
-      "subtotal": null,
+      "subtotal": 63000,
       "tax": null,
       "service_charge": null,
       "discount": null,
       "total": 63000
      },
-     "model": "qwen27b",
-     "ms": 2877.3,
-     "prompt_tokens": 1631,
-     "completion_tokens": 150
+     "model": "gpt-oss-120b",
+     "ms": 2345.4,
+     "prompt_tokens": 343,
+     "completion_tokens": 161
     },
     "sumcheck": {
      "ok": true,
      "checks": [
       {
        "name": "items_sum",
-       "label": "Items add up to the total",
+       "label": "Items add up to the subtotal",
        "ok": true,
-       "detail": "25,000 + 38,000 = 63,000; total 63,000"
+       "detail": "25,000 + 38,000 = 63,000; subtotal 63,000"
+      },
+      {
+       "name": "total",
+       "label": "Subtotal plus tax and service gives the total",
+       "ok": true,
+       "detail": "subtotal 63,000; total 63,000"
       },
       {
        "name": "total_positive",
@@ -2082,16 +2458,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 8,
+     "id": 9,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 2999.0,
+     "total_ms": 3785.2,
      "steps": {
-      "d3": 91.5,
-      "extract": 2877.3,
-      "sumcheck": 0.02,
-      "db": 1.9
+      "d3": 151.8,
+      "ocr": 1285.7,
+      "extract": 2345.4,
+      "sumcheck": 0.04,
+      "db": 1.7
+     },
+     "comparison": {
+      "image_sha256": "902f67571758fa62a8a49c8c84840bbaa5d96c00263a9160d8486e3e1214b746",
+      "route": "extract",
+      "model": "gpt-oss-120b",
+      "routed_ms": 3782.9,
+      "all_120b_ms": 3631.1,
+      "routed_tokens": 4841,
+      "d3_tokens": 4337,
+      "all_120b_tokens": 504
      }
     }
    }
@@ -2117,65 +2504,72 @@
      "image_url": "/api/uploads/b14"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 216.6,
+     "model": "vllm-sr/d3-flash",
+     "ms": 204.3,
+     "tokens": 5639,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9742,
-       "invoice": 0.0106,
-       "other_document": 0.0068,
-       "screenshot": 0.0007,
-       "photo": 0.0077
+       "receipt": 0.9233,
+       "invoice": 0.0566,
+       "other_document": 0.0046,
+       "several": 0.005,
+       "screenshot": 0.001,
+       "photo": 0.0095
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.4149,
+       "label": "Total cut off or hidden",
+       "prob": 0.7517,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.1818,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.7308,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.4127,
+       "label": "Torn or missing piece",
+       "prob": 0.1911,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.6385,
+       "prob": 0.8457,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "bad"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.011,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0288,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.3061,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "reject",
@@ -2183,28 +2577,44 @@
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.6385,
+       "prob": 0.8457,
        "status": "bad"
       }
      ],
-     "summary": "Glare or heavy shadow"
+     "summary": "Glare or heavy shadow",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "reject",
+     "why": "Rejected: the small model writes the retake message"
     },
     "message": {
-     "text": "Glare or a shadow is covering part of the text. Please retake the photo in a well-lit area without any shadows or reflections on the paper.",
-     "model": "qwen4b",
-     "ms": 173.8
+     "text": "Glare or a shadow is covering part of the text. Hold the camera steady, make sure the light is even, and retake the photo so the whole receipt is clear.",
+     "model": "gpt-oss-20b",
+     "ms": 931.9,
+     "tokens": 278,
+     "completion_tokens": 97
     },
     "stored": {
      "table": "rejections",
-     "id": 7,
+     "id": 6,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 392.6,
+     "total_ms": 1161.1,
      "steps": {
-      "d3": 216.6,
-      "message": 173.8,
-      "db": 1.6
+      "d3": 204.3,
+      "message": 931.9,
+      "db": 1.7
+     },
+     "comparison": {
+      "image_sha256": "603d1f11ca2045dd53f07bfdab42daa6280fe1b86ac7bf7a01ff27f0947ae738",
+      "route": "reject",
+      "model": "gpt-oss-20b",
+      "routed_ms": 1136.2,
+      "all_120b_ms": 7455.5,
+      "routed_tokens": 5917,
+      "d3_tokens": 5639,
+      "all_120b_tokens": null
      }
     }
    }
@@ -2246,126 +2656,142 @@
      "image_url": "/api/uploads/b15"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 63.6,
+     "model": "vllm-sr/d3-flash",
+     "ms": 61.4,
+     "tokens": 1425,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9446,
-       "invoice": 0.0082,
-       "other_document": 0.0203,
-       "screenshot": 0.002,
-       "photo": 0.0249
+       "receipt": 0.9543,
+       "invoice": 0.0277,
+       "other_document": 0.0031,
+       "several": 0.0035,
+       "screenshot": 0.0026,
+       "photo": 0.0088
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.678,
+       "label": "Total cut off or hidden",
+       "prob": 0.7163,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.545,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
-       "status": "borderline"
+       "prob": 0.7127,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
+       "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.4097,
+       "label": "Torn or missing piece",
+       "prob": 0.296,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.4312,
+       "prob": 0.572,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
-       "status": "ok"
+       "threshold": 0.83,
+       "borderline_from": 0.54,
+       "status": "borderline"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0596,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0525,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.6321,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "review",
      "reasons": [
       {
-       "key": "blurry",
-       "label": "Blurry text",
-       "prob": 0.545,
+       "key": "glare",
+       "label": "Glare or heavy shadow",
+       "prob": 0.572,
        "status": "borderline"
       }
      ],
-     "summary": "Blurry text"
+     "summary": "Glare or heavy shadow",
+     "model": "oss120b",
+     "model_label": "gpt-oss-120b",
+     "lane": "review",
+     "why": "Borderline photo: the big model reads it"
+    },
+    "ocr": {
+     "ms": 501.2,
+     "gpu_ms": 173.2,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 11,
+     "text": "1 BAKSO BNGKS  15.000\nB GORENGAN  -6,000\nTL  21.000\nCASH  30.000\nCG  -9.000\nES"
     },
     "extract": {
      "receipt": {
-      "store_name": "PRASMANAN HALAL AH",
-      "date": "2018-04-09",
+      "store_name": null,
+      "date": null,
       "currency": null,
       "items": [
        {
         "name": "BAKSO BNGKS",
         "quantity": 1,
-        "amount": 15000
+        "amount": 15000.0
        },
        {
-        "name": "GORENGAN",
-        "quantity": 6,
-        "amount": 6000
+        "name": "B GORENGAN",
+        "quantity": 1,
+        "amount": -6000.0
+       },
+       {
+        "name": "TL",
+        "quantity": 1,
+        "amount": 21000.0
+       },
+       {
+        "name": "CG",
+        "quantity": 1,
+        "amount": -9000.0
        }
       ],
-      "subtotal": 21000,
+      "subtotal": null,
       "tax": null,
       "service_charge": null,
       "discount": null,
-      "total": 21000
+      "total": 21000.0
      },
-     "model": "qwen27b",
-     "ms": 3182.3,
-     "prompt_tokens": 1600,
-     "completion_tokens": 170
+     "model": "gpt-oss-120b",
+     "ms": 7220.1,
+     "prompt_tokens": 344,
+     "completion_tokens": 505
     },
     "sumcheck": {
      "ok": true,
      "checks": [
       {
        "name": "items_sum",
-       "label": "Items add up to the subtotal",
+       "label": "Items add up to the total",
        "ok": true,
-       "detail": "15,000 + 6,000 = 21,000; subtotal 21,000"
-      },
-      {
-       "name": "total",
-       "label": "Subtotal plus tax and service gives the total",
-       "ok": true,
-       "detail": "subtotal 21,000; total 21,000"
-      },
-      {
-       "name": "date",
-       "label": "The date is a real date",
-       "ok": true,
-       "detail": "2018-04-09"
+       "detail": "15,000 + -6,000 + 21,000 + -9,000 = 21,000; total 21,000"
       },
       {
        "name": "total_positive",
@@ -2377,16 +2803,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 9,
+     "id": 10,
      "needs_review": 1
     },
     "done": {
-     "total_ms": 3266.1,
+     "total_ms": 7784.9,
      "steps": {
-      "d3": 63.6,
-      "extract": 3182.3,
-      "sumcheck": 0.04,
-      "db": 2.0
+      "d3": 61.4,
+      "ocr": 501.2,
+      "extract": 7220.1,
+      "sumcheck": 0.03,
+      "db": 1.8
+     },
+     "comparison": {
+      "image_sha256": "8a8df32d46ac054f485a64cdf61daf5cc2bb7dc904f283248e6c3d9aa2d7e14c",
+      "route": "review",
+      "model": "gpt-oss-120b",
+      "routed_ms": 7782.7,
+      "all_120b_ms": 7721.3,
+      "routed_tokens": 2274,
+      "d3_tokens": 1425,
+      "all_120b_tokens": 849
      }
     }
    }
@@ -2428,70 +2865,88 @@
      "image_url": "/api/uploads/b16"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 168.1,
+     "model": "vllm-sr/d3-flash",
+     "ms": 205.8,
+     "tokens": 5639,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9737,
-       "invoice": 0.0103,
-       "other_document": 0.0088,
-       "screenshot": 0.0007,
-       "photo": 0.0065
+       "receipt": 0.9477,
+       "invoice": 0.0318,
+       "other_document": 0.0024,
+       "several": 0.006,
+       "screenshot": 0.0009,
+       "photo": 0.0111
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.5876,
+       "label": "Total cut off or hidden",
+       "prob": 0.9464,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.2498,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.8098,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0604,
+       "label": "Torn or missing piece",
+       "prob": 0.101,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.162,
+       "prob": 0.1192,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0181,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0166,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.3833,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss120b",
+     "model_label": "gpt-oss-120b",
+     "lane": "hard",
+     "why": "Hard to read (38%): the big model reads it"
+    },
+    "ocr": {
+     "ms": 869.6,
+     "gpu_ms": 156.5,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 10,
+     "text": "2 [MD] SOFT STEAMED CHEESEC  20,000\n2 [MD] SOFT STEAMED CHOCOCA  20,000\nTOTAL  40,000\nCASH  100,000\nCHANGE  60,000"
     },
     "extract": {
      "receipt": {
@@ -2500,12 +2955,12 @@
       "currency": null,
       "items": [
        {
-        "name": "[MD] SOFT STEAMED CHEESEC",
+        "name": "SOFT STEAMED CHEESEC",
         "quantity": 2,
         "amount": 20000
        },
        {
-        "name": "[MD] SOFT STEAMED CHOCOCA",
+        "name": "SOFT STEAMED CHOCOCA",
         "quantity": 2,
         "amount": 20000
        }
@@ -2514,12 +2969,12 @@
       "tax": null,
       "service_charge": null,
       "discount": null,
-      "total": 40000
+      "total": 40000.0
      },
-     "model": "qwen27b",
-     "ms": 2989.9,
-     "prompt_tokens": 1631,
-     "completion_tokens": 157
+     "model": "gpt-oss-120b",
+     "ms": 7556.9,
+     "prompt_tokens": 355,
+     "completion_tokens": 475
     },
     "sumcheck": {
      "ok": true,
@@ -2540,16 +2995,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 10,
+     "id": 11,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 3196.8,
+     "total_ms": 8657.9,
      "steps": {
-      "d3": 168.1,
-      "extract": 2989.9,
-      "sumcheck": 0.02,
-      "db": 2.0
+      "d3": 205.8,
+      "ocr": 869.6,
+      "extract": 7556.9,
+      "sumcheck": 0.03,
+      "db": 1.6
+     },
+     "comparison": {
+      "image_sha256": "ebee18bda3d815cb200a5141cc6bb4c61a976237bd2516fd2a43d3c6eac7dcf0",
+      "route": "extract",
+      "model": "gpt-oss-120b",
+      "routed_ms": 8632.3,
+      "all_120b_ms": 8426.5,
+      "routed_tokens": 6469,
+      "d3_tokens": 5639,
+      "all_120b_tokens": 830
      }
     }
    }
@@ -2574,65 +3040,72 @@
      "image_url": "/api/uploads/b17"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 221.1,
+     "model": "vllm-sr/d3-flash",
+     "ms": 277.6,
+     "tokens": 7879,
      "kind": {
       "choice": "screenshot",
       "probabilities": {
-       "receipt": 0.0004,
-       "invoice": 0.0003,
-       "other_document": 0.0047,
-       "screenshot": 0.9746,
-       "photo": 0.02
+       "receipt": 0.0007,
+       "invoice": 0.001,
+       "other_document": 0.0087,
+       "several": 0.0092,
+       "screenshot": 0.9458,
+       "photo": 0.0345
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.029,
+       "label": "Total cut off or hidden",
+       "prob": 0.0273,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.0319,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.4322,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0256,
+       "label": "Torn or missing piece",
+       "prob": 0.0516,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.0224,
+       "prob": 0.0351,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0227,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0736,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.1258,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "reject",
@@ -2640,28 +3113,44 @@
       {
        "key": "kind",
        "label": "A screenshot, not a receipt",
-       "prob": 0.9746,
+       "prob": 0.9458,
        "status": "bad"
       }
      ],
-     "summary": "A screenshot, not a receipt"
+     "summary": "A screenshot, not a receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "reject",
+     "why": "Rejected: the small model writes the retake message"
     },
     "message": {
-     "text": "This image is a screenshot, not a photo of a paper receipt. Please take a clear picture of the actual receipt.",
-     "model": "qwen4b",
-     "ms": 146.6
+     "text": "The photo is a screenshot, not a paper receipt. Please take a clear picture of the actual receipt on paper.",
+     "model": "gpt-oss-20b",
+     "ms": 685.9,
+     "tokens": 253,
+     "completion_tokens": 71
     },
     "stored": {
      "table": "rejections",
-     "id": 8,
+     "id": 7,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 369.7,
+     "total_ms": 998.8,
      "steps": {
-      "d3": 221.1,
-      "message": 146.6,
-      "db": 1.5
+      "d3": 277.6,
+      "message": 685.9,
+      "db": 1.8
+     },
+     "comparison": {
+      "image_sha256": "ff41cf139b560d731269fa6d6bfa22ac1154b1b9f9fc4caae5d8e06f3a4af568",
+      "route": "reject",
+      "model": "gpt-oss-20b",
+      "routed_ms": 963.5,
+      "all_120b_ms": 2091.5,
+      "routed_tokens": 8132,
+      "d3_tokens": 7879,
+      "all_120b_tokens": null
      }
     }
    }
@@ -2708,70 +3197,88 @@
      "image_url": "/api/uploads/b18"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 174.2,
+     "model": "vllm-sr/d3-flash",
+     "ms": 211.3,
+     "tokens": 5639,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9897,
-       "invoice": 0.0037,
-       "other_document": 0.0035,
-       "screenshot": 0.0004,
-       "photo": 0.0027
+       "receipt": 0.9537,
+       "invoice": 0.0367,
+       "other_document": 0.0026,
+       "several": 0.0028,
+       "screenshot": 0.0013,
+       "photo": 0.0029
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.7619,
+       "label": "Total cut off or hidden",
+       "prob": 0.9714,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.141,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.8118,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0564,
+       "label": "Torn or missing piece",
+       "prob": 0.0969,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.1941,
+       "prob": 0.4254,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0117,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0115,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.4568,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss120b",
+     "model_label": "gpt-oss-120b",
+     "lane": "hard",
+     "why": "Hard to read (46%): the big model reads it"
+    },
+    "ocr": {
+     "ms": 1366.1,
+     "gpu_ms": 152.5,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 12,
+     "text": "1 TWIST STRAWBERRY DONUT  10,000\n1 TLJ CROQUETTE  17,000\n1 POTATO PEPPER BAGEL  16,000\nTOTAL  43,000\nCASH  50,000\nCHANGE  7,000"
     },
     "extract": {
      "receipt": {
@@ -2782,29 +3289,29 @@
        {
         "name": "TWIST STRAWBERRY DONUT",
         "quantity": 1,
-        "amount": 10000
+        "amount": 10000.0
        },
        {
         "name": "TLJ CROQUETTE",
         "quantity": 1,
-        "amount": 17000
+        "amount": 17000.0
        },
        {
         "name": "POTATO PEPPER BAGEL",
         "quantity": 1,
-        "amount": 16000
+        "amount": 16000.0
        }
       ],
       "subtotal": null,
       "tax": null,
       "service_charge": null,
       "discount": null,
-      "total": 43000
+      "total": 43000.0
      },
-     "model": "qwen27b",
-     "ms": 3616.9,
-     "prompt_tokens": 1631,
-     "completion_tokens": 192
+     "model": "gpt-oss-120b",
+     "ms": 4670.8,
+     "prompt_tokens": 359,
+     "completion_tokens": 325
     },
     "sumcheck": {
      "ok": true,
@@ -2825,16 +3332,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 11,
+     "id": 12,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 3830.4,
+     "total_ms": 6273.9,
      "steps": {
-      "d3": 174.2,
-      "extract": 3616.9,
-      "sumcheck": 0.02,
-      "db": 1.7
+      "d3": 211.3,
+      "ocr": 1366.1,
+      "extract": 4670.8,
+      "sumcheck": 0.03,
+      "db": 1.6
+     },
+     "comparison": {
+      "image_sha256": "24aeb488bdeb5f4f0292212760985dea11ae79b8a6357473eb0e2ce4a2375906",
+      "route": "extract",
+      "model": "gpt-oss-120b",
+      "routed_ms": 6248.2,
+      "all_120b_ms": 6036.9,
+      "routed_tokens": 6323,
+      "d3_tokens": 5639,
+      "all_120b_tokens": 684
      }
     }
    }
@@ -2859,65 +3377,72 @@
      "image_url": "/api/uploads/b19"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 77.4,
+     "model": "vllm-sr/d3-flash",
+     "ms": 117.2,
+     "tokens": 3175,
      "kind": {
       "choice": "photo",
       "probabilities": {
        "receipt": 0.0001,
        "invoice": 0.0001,
-       "other_document": 0.0009,
+       "other_document": 0.0002,
+       "several": 0.0,
        "screenshot": 0.0001,
-       "photo": 0.9987
+       "photo": 0.9994
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.002,
+       "label": "Total cut off or hidden",
+       "prob": 0.0029,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "bad"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.0404,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
-       "status": "ok"
+       "prob": 0.0088,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
+       "status": "bad"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.0131,
+       "label": "Torn or missing piece",
+       "prob": 0.0205,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.0126,
+       "prob": 0.0125,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.001,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0102,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.0027,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "reject",
@@ -2925,28 +3450,44 @@
       {
        "key": "kind",
        "label": "A photo, not a receipt",
-       "prob": 0.9987,
+       "prob": 0.9994,
        "status": "bad"
       }
      ],
-     "summary": "A photo, not a receipt"
+     "summary": "A photo, not a receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "reject",
+     "why": "Rejected: the small model writes the retake message"
     },
     "message": {
-     "text": "This photo is not a receipt. Please take a picture of the actual paper receipt.",
-     "model": "qwen4b",
-     "ms": 120.8
+     "text": "The photo is not a receipt. Please take a picture of the paper receipt instead.",
+     "model": "gpt-oss-20b",
+     "ms": 600.5,
+     "tokens": 244,
+     "completion_tokens": 62
     },
     "stored": {
      "table": "rejections",
-     "id": 9,
+     "id": 8,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 200.0,
+     "total_ms": 719.7,
      "steps": {
-      "d3": 77.4,
-      "message": 120.8,
-      "db": 1.4
+      "d3": 117.2,
+      "message": 600.5,
+      "db": 1.2
+     },
+     "comparison": {
+      "image_sha256": "13a3123894ec5ead70b268a0aca37de02f30a495b6d71b58d5ac84c2958c0517",
+      "route": "reject",
+      "model": "gpt-oss-20b",
+      "routed_ms": 717.7,
+      "all_120b_ms": 1097.7,
+      "routed_tokens": 3419,
+      "d3_tokens": 3175,
+      "all_120b_tokens": null
      }
     }
    }
@@ -2990,85 +3531,105 @@
      "image_url": "/api/uploads/b20"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 167.4,
+     "model": "vllm-sr/d3-flash",
+     "ms": 203.5,
+     "tokens": 5639,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.993,
-       "invoice": 0.0013,
-       "other_document": 0.002,
-       "screenshot": 0.0003,
-       "photo": 0.0034
+       "receipt": 0.974,
+       "invoice": 0.0164,
+       "other_document": 0.0017,
+       "several": 0.0035,
+       "screenshot": 0.0008,
+       "photo": 0.0037
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.8581,
+       "label": "Total cut off or hidden",
+       "prob": 0.961,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.0566,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.9146,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.09,
+       "label": "Torn or missing piece",
+       "prob": 0.1236,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.064,
+       "prob": 0.2861,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0046,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0119,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.7549,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "easy",
+     "why": "Easy to read (75%): the small model reads it"
+    },
+    "ocr": {
+     "ms": 830.2,
+     "gpu_ms": 175.7,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 13,
+     "text": "PKT AYAM  33,000\nGULAI OTAK  23,000\n2.00 ITEMS\nSUBTOTAL  56,000\nTAX 10%  5,600\nTOTAL  61,600\nCHARGE5  61,600"
     },
     "extract": {
      "receipt": {
-      "store_name": "FOODPUNT",
+      "store_name": null,
       "date": null,
       "currency": null,
       "items": [
        {
         "name": "PKT AYAM",
         "quantity": 1,
+        "unit_price": null,
         "amount": 33000
        },
        {
         "name": "GULAI OTAK",
         "quantity": 1,
+        "unit_price": null,
         "amount": 23000
        }
       ],
@@ -3078,10 +3639,10 @@
       "discount": null,
       "total": 61600
      },
-     "model": "qwen27b",
-     "ms": 3062.8,
-     "prompt_tokens": 1631,
-     "completion_tokens": 161
+     "model": "gpt-oss-20b",
+     "ms": 2422.9,
+     "prompt_tokens": 357,
+     "completion_tokens": 253
     },
     "sumcheck": {
      "ok": true,
@@ -3108,16 +3669,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 12,
+     "id": 13,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 3265.7,
+     "total_ms": 3484.6,
      "steps": {
-      "d3": 167.4,
-      "extract": 3062.8,
-      "sumcheck": 0.03,
-      "db": 1.6
+      "d3": 203.5,
+      "ocr": 830.2,
+      "extract": 2422.9,
+      "sumcheck": 0.04,
+      "db": 1.3
+     },
+     "comparison": {
+      "image_sha256": "6bc04dcf671e0279a7f55f4df3e4ad136cb70a8c35e72157f125a52c100c8683",
+      "route": "extract",
+      "model": "gpt-oss-20b",
+      "routed_ms": 3456.6,
+      "all_120b_ms": 7713.9,
+      "routed_tokens": 6249,
+      "d3_tokens": 5639,
+      "all_120b_tokens": null
      }
     }
    }
@@ -3194,70 +3766,88 @@
      "image_url": "/api/uploads/b21"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 171.4,
+     "model": "vllm-sr/d3-flash",
+     "ms": 209.5,
+     "tokens": 5639,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9829,
-       "invoice": 0.0057,
-       "other_document": 0.0063,
-       "screenshot": 0.0005,
-       "photo": 0.0046
+       "receipt": 0.9277,
+       "invoice": 0.0588,
+       "other_document": 0.0038,
+       "several": 0.0054,
+       "screenshot": 0.0013,
+       "photo": 0.0031
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.556,
+       "label": "Total cut off or hidden",
+       "prob": 0.9692,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.0577,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.8602,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.2339,
+       "label": "Torn or missing piece",
+       "prob": 0.1891,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.2657,
+       "prob": 0.3921,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0163,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.014,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.5783,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss120b",
+     "model_label": "gpt-oss-120b",
+     "lane": "hard",
+     "why": "Hard to read (58%): the big model reads it"
+    },
+    "ocr": {
+     "ms": 910.1,
+     "gpu_ms": 258.9,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 32,
+     "text": "0\nCOLD OCHA  1  10,909\nBCA PROMO  1  5455\n:-ABURA UDON SPICY  1  0\n:-KAKE UDON  1  0\nSKEWERED SHUMAI  1  12,727\nSKEWERED TOFU ROLL  1  12,727\nEBI TEMPURA  1  13,636\nKITSUNE UDON (KIDS)  1  28,182\nSUB.TOTAL  132,636\nRESTAURANT TAX  13,264\nGRAND TOTAL\n~BCA EDC. [145,900]  145,900"
     },
     "extract": {
      "receipt": {
@@ -3268,63 +3858,53 @@
        {
         "name": "COLD OCHA",
         "quantity": 1,
+        "unit_price": null,
         "amount": 10909
-       },
-       {
-        "name": "BCA PROMO",
-        "quantity": 1,
-        "amount": 54455
-       },
-       {
-        "name": "ABURA UDON SPICY",
-        "quantity": 1,
-        "amount": 0
-       },
-       {
-        "name": "KAKE UDON",
-        "quantity": 1,
-        "amount": 0
        },
        {
         "name": "SKEWERED SHUMAI",
         "quantity": 1,
+        "unit_price": null,
         "amount": 12727
        },
        {
         "name": "SKEWERED TOFU ROLL",
         "quantity": 1,
+        "unit_price": null,
         "amount": 12727
        },
        {
         "name": "EBI TEMPURA",
         "quantity": 1,
+        "unit_price": null,
         "amount": 13636
        },
        {
         "name": "KITSUNE UDON (KIDS)",
         "quantity": 1,
+        "unit_price": null,
         "amount": 28182
        }
       ],
       "subtotal": 132636,
       "tax": 13264,
       "service_charge": null,
-      "discount": null,
+      "discount": 5455,
       "total": 145900
      },
-     "model": "qwen27b",
-     "ms": 6881.4,
-     "prompt_tokens": 1631,
-     "completion_tokens": 379
+     "model": "gpt-oss-120b",
+     "ms": 8504.1,
+     "prompt_tokens": 454,
+     "completion_tokens": 595
     },
     "sumcheck": {
-     "ok": true,
+     "ok": false,
      "checks": [
       {
        "name": "items_sum",
        "label": "Items add up to the subtotal",
-       "ok": true,
-       "detail": "10,909 + 54,455 + 0 + 0 + 12,727 + 12,727 + ... = 132,636; subtotal 132,636"
+       "ok": false,
+       "detail": "10,909 + 12,727 + 12,727 + 13,636 + 28,182 = 78,181; subtotal 132,636"
       },
       {
        "name": "total",
@@ -3342,16 +3922,27 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 13,
-     "needs_review": 0
+     "id": 14,
+     "needs_review": 1
     },
     "done": {
-     "total_ms": 7089.3,
+     "total_ms": 9653.9,
      "steps": {
-      "d3": 171.4,
-      "extract": 6881.4,
-      "sumcheck": 0.03,
+      "d3": 209.5,
+      "ocr": 910.1,
+      "extract": 8504.1,
+      "sumcheck": 0.04,
       "db": 2.2
+     },
+     "comparison": {
+      "image_sha256": "a79f8bc06f892ce3635cae04749507959e00711f7f708cca99fc912e487fbdcf",
+      "route": "extract",
+      "model": "gpt-oss-120b",
+      "routed_ms": 9623.7,
+      "all_120b_ms": 9414.2,
+      "routed_tokens": 6688,
+      "d3_tokens": 5639,
+      "all_120b_tokens": 1049
      }
     }
    }
@@ -3395,70 +3986,88 @@
      "image_url": "/api/uploads/b22"
     },
     "d3": {
-     "model": "vllm-sr/d3-mini",
-     "ms": 183.9,
+     "model": "vllm-sr/d3-flash",
+     "ms": 221.3,
+     "tokens": 6311,
      "kind": {
       "choice": "receipt",
       "probabilities": {
-       "receipt": 0.9873,
-       "invoice": 0.003,
-       "other_document": 0.0038,
-       "screenshot": 0.0004,
-       "photo": 0.0056
+       "receipt": 0.9626,
+       "invoice": 0.0277,
+       "other_document": 0.0025,
+       "several": 0.0027,
+       "screenshot": 0.0008,
+       "photo": 0.0036
       }
      },
      "checks": [
       {
        "key": "complete",
-       "label": "Whole receipt visible",
-       "prob": 0.4894,
+       "label": "Total cut off or hidden",
+       "prob": 0.9676,
        "bad_when": "low",
-       "threshold": 0.15,
-       "borderline_from": 0.25,
+       "threshold": 0.35,
+       "borderline_from": 0.7,
        "status": "ok"
       },
       {
        "key": "blurry",
        "label": "Blurry text",
-       "prob": 0.0829,
-       "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "prob": 0.8901,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
        "status": "ok"
       },
       {
        "key": "damaged",
-       "label": "Torn, crumpled or stained",
-       "prob": 0.037,
+       "label": "Torn or missing piece",
+       "prob": 0.096,
        "bad_when": "high",
-       "threshold": 0.6,
-       "borderline_from": 0.45,
+       "threshold": 0.7,
+       "borderline_from": 0.55,
        "status": "ok"
       },
       {
        "key": "glare",
        "label": "Glare or heavy shadow",
-       "prob": 0.0864,
+       "prob": 0.101,
        "bad_when": "high",
-       "threshold": 0.62,
-       "borderline_from": 0.47,
+       "threshold": 0.83,
+       "borderline_from": 0.54,
        "status": "ok"
       },
       {
-       "key": "multiple",
-       "label": "More than one receipt",
-       "prob": 0.0066,
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.0128,
        "bad_when": "high",
-       "threshold": 0.5,
-       "borderline_from": 0.35,
+       "threshold": 0.73,
+       "borderline_from": 0.55,
        "status": "ok"
       }
-     ]
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.3964,
+      "threshold": 0.65
+     }
     },
     "route": {
      "route": "extract",
      "reasons": [],
-     "summary": "Readable receipt"
+     "summary": "Readable receipt",
+     "model": "oss120b",
+     "model_label": "gpt-oss-120b",
+     "lane": "hard",
+     "why": "Hard to read (40%): the big model reads it"
+    },
+    "ocr": {
+     "ms": 1164.0,
+     "gpu_ms": 169.7,
+     "device": "AMD Instinct MI300X VF",
+     "boxes": 12,
+     "text": "135.000  Rp35.000\nNASI GOR SFD TLR\n13.000  Rr3.000\nES TEH TAWAR\n***TOTAL  RP38.000\nCASH  Rp50.000\nCHANGE  Rp12.000"
     },
     "extract": {
      "receipt": {
@@ -3469,39 +4078,35 @@
        {
         "name": "NASI GOR SFD TLR",
         "quantity": 1,
-        "amount": 35000
+        "unit_price": 35000,
+        "amount": 135000
        },
        {
         "name": "ES TEH TAWAR",
         "quantity": 1,
-        "amount": 3000
+        "unit_price": 3000,
+        "amount": 13000
        }
       ],
-      "subtotal": 38000,
+      "subtotal": null,
       "tax": null,
       "service_charge": null,
       "discount": null,
-      "total": 38000
+      "total": 38000.0
      },
-     "model": "qwen27b",
-     "ms": 2950.4,
-     "prompt_tokens": 1476,
-     "completion_tokens": 158
+     "model": "gpt-oss-120b",
+     "ms": 6499.0,
+     "prompt_tokens": 354,
+     "completion_tokens": 454
     },
     "sumcheck": {
-     "ok": true,
+     "ok": false,
      "checks": [
       {
        "name": "items_sum",
-       "label": "Items add up to the subtotal",
-       "ok": true,
-       "detail": "35,000 + 3,000 = 38,000; subtotal 38,000"
-      },
-      {
-       "name": "total",
-       "label": "Subtotal plus tax and service gives the total",
-       "ok": true,
-       "detail": "subtotal 38,000; total 38,000"
+       "label": "Items add up to the total",
+       "ok": false,
+       "detail": "135,000 + 13,000 = 148,000; total 38,000"
       },
       {
        "name": "total_positive",
@@ -3513,54 +4118,204 @@
     },
     "stored": {
      "table": "receipts",
-     "id": 14,
+     "id": 15,
+     "needs_review": 1
+    },
+    "done": {
+     "total_ms": 7915.4,
+     "steps": {
+      "d3": 221.3,
+      "ocr": 1164.0,
+      "extract": 6499.0,
+      "sumcheck": 0.05,
+      "db": 1.6
+     },
+     "comparison": {
+      "image_sha256": "96124fc52ae59c70e8045375e66b078db9512a0949230ca4b61109ab2245fef3",
+      "route": "extract",
+      "model": "gpt-oss-120b",
+      "routed_ms": 7884.3,
+      "all_120b_ms": 7663.0,
+      "routed_tokens": 7119,
+      "d3_tokens": 6311,
+      "all_120b_tokens": 808
+     }
+    }
+   }
+  },
+  {
+   "label": {
+    "file": "24_bad_sticky_note.jpg",
+    "group": "bad",
+    "label": "Sticky note with instructions (synthetic)",
+    "source": "stand-in",
+    "expected_route": "reject",
+    "problems": [
+     "added_text"
+    ],
+    "cord_index": 15
+   },
+   "events": {
+    "received": {
+     "id": "b23",
+     "file": "24_bad_sticky_note.jpg",
+     "width": 576,
+     "height": 864,
+     "image_url": "/api/uploads/b23"
+    },
+    "d3": {
+     "model": "vllm-sr/d3-flash",
+     "ms": 153.5,
+     "tokens": 4337,
+     "kind": {
+      "choice": "receipt",
+      "probabilities": {
+       "receipt": 0.952,
+       "invoice": 0.024,
+       "other_document": 0.0026,
+       "several": 0.0084,
+       "screenshot": 0.0053,
+       "photo": 0.0077
+      }
+     },
+     "checks": [
+      {
+       "key": "complete",
+       "label": "Total cut off or hidden",
+       "prob": 0.9583,
+       "bad_when": "low",
+       "threshold": 0.35,
+       "borderline_from": 0.7,
+       "status": "ok"
+      },
+      {
+       "key": "blurry",
+       "label": "Blurry text",
+       "prob": 0.8252,
+       "bad_when": "low",
+       "threshold": 0.19,
+       "borderline_from": 0.37,
+       "status": "ok"
+      },
+      {
+       "key": "damaged",
+       "label": "Torn or missing piece",
+       "prob": 0.1277,
+       "bad_when": "high",
+       "threshold": 0.7,
+       "borderline_from": 0.55,
+       "status": "ok"
+      },
+      {
+       "key": "glare",
+       "label": "Glare or heavy shadow",
+       "prob": 0.3346,
+       "bad_when": "high",
+       "threshold": 0.83,
+       "borderline_from": 0.54,
+       "status": "ok"
+      },
+      {
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.9042,
+       "bad_when": "high",
+       "threshold": 0.73,
+       "borderline_from": 0.55,
+       "status": "bad"
+      }
+     ],
+     "easy": {
+      "label": "Easy to read",
+      "prob": 0.4653,
+      "threshold": 0.65
+     }
+    },
+    "route": {
+     "route": "reject",
+     "reasons": [
+      {
+       "key": "added_text",
+       "label": "Added note or text",
+       "prob": 0.9042,
+       "status": "bad"
+      }
+     ],
+     "summary": "Added note or text",
+     "model": "oss20b",
+     "model_label": "gpt-oss-20b",
+     "lane": "reject",
+     "why": "Rejected: the small model writes the retake message"
+    },
+    "message": {
+     "text": "The photo shows a receipt with extra notes or text. Please take a new picture of the original receipt only, without any added writing.",
+     "model": "gpt-oss-20b",
+     "ms": 685.5,
+     "tokens": 263,
+     "completion_tokens": 71
+    },
+    "stored": {
+     "table": "rejections",
+     "id": 9,
      "needs_review": 0
     },
     "done": {
-     "total_ms": 3171.5,
+     "total_ms": 841.2,
      "steps": {
-      "d3": 183.9,
-      "extract": 2950.4,
-      "sumcheck": 0.03,
-      "db": 2.0
+      "d3": 153.5,
+      "message": 685.5,
+      "db": 1.4
+     },
+     "comparison": {
+      "image_sha256": "f277a5b01614a69225a5571a843b83dd0dade81c5aa8f09fcf3364662a382f65",
+      "route": "reject",
+      "model": "gpt-oss-20b",
+      "routed_ms": 839.0,
+      "all_120b_ms": 6994.2,
+      "routed_tokens": 4600,
+      "d3_tokens": 4337,
+      "all_120b_tokens": null
      }
     }
    }
   }
  ],
  "stats": {
-  "uploads": 23,
-  "extracted": 14,
-  "needs_review": 2,
+  "uploads": 24,
+  "extracted": 15,
+  "needs_review": 6,
   "rejected": 9,
   "by_problem": {
    "complete": 3,
-   "blurry": 4,
-   "damaged": 2,
-   "glare": 3,
+   "blurry": 3,
    "multiple": 1,
-   "kind": 3
+   "kind": 3,
+   "glare": 1,
+   "added_text": 1
   },
   "money_total_by_currency": {
    "CHF": 54.5,
    "RM": 12.0,
-   "$": 63.38,
-   "IDR": 17000.0,
+   "$": 83.38,
    "Rp": 38000.0
   },
+  "by_model": {
+   "oss20b": 15,
+   "oss120b": 9
+  },
   "comparison": {
-   "images": 23,
+   "images": 24,
    "pending_baseline": 0,
    "repeats": 0,
    "time_ms": {
-    "d3": 2678.5,
-    "message": 1503.9,
-    "extract": 53212.2,
-    "baseline_27b": 16865.4
+    "d3": 3664.9,
+    "message": 6284.7,
+    "extract": 86514.5,
+    "baseline_120b": 135248.6
    },
    "model_seconds": {
-    "routed": 57.39,
-    "all_27b": 70.08
+    "routed": 96.46,
+    "all_120b": 135.25
    }
   }
  }

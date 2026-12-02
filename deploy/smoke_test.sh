@@ -4,7 +4,7 @@
 #   deploy/smoke_test.sh            three images (~15 s)
 #   deploy/smoke_test.sh --all      every demo image (~1-2 min)
 #   add --reset                     clear the receipts and rejections afterwards (POST /api/reset), so the page starts
-#                                   empty; measured 27B baseline times are kept
+#                                   empty; measured 120B baseline times are kept
 # The runs are stored like any other upload; the page's Reset button clears them too.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -66,10 +66,10 @@ for l in picked:
     done = events.get("done", {})
     detail = f"{done.get('total_ms', 0) / 1000:.1f} s"
     if "message" in events:
-        detail += f", 4B: {events['message']['text'][:70]!r}"
+        detail += f", {events['message']['model']}: {events['message']['text'][:70]!r}"
     if "extract" in events:
         rc = events["extract"]["receipt"]
-        detail += f", 27B: total {rc.get('total')} {rc.get('currency') or ''}, {len(rc.get('items') or [])} items"
+        detail += f", {events['extract']['model']}: total {rc.get('total')} {rc.get('currency') or ''}, {len(rc.get('items') or [])} items"
     ok = route == l["expected_route"] and "done" in events and "stored" in events
     result(ok, f"{l['file']}: route {route} (expected {l['expected_route']}), {detail}")
 

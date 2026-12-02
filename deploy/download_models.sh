@@ -1,7 +1,8 @@
 #!/bin/bash
 # Downloads the demo's models (resumable; run again after an interruption):
-#   Qwen/Qwen3.8-27B (~52 GB) and Qwen/Qwen3.5-4B (~11 GB) into the Hugging Face cache, read by deploy/serve_qwen.sh
-#   vllm-sr/d3-mini (~8.5 GB) into deploy/models/model-runtime, the cache the Router's model runtime reads (the Router
+#   openai/gpt-oss-120b (~65 GB) and openai/gpt-oss-20b (~14 GB) into the Hugging Face cache, read by deploy/serve_llm.sh
+#     (the original MXFP4 safetensors only; the metal/ and original/ copies are skipped)
+#   vllm-sr/d3-flash (~18 GB) into deploy/models/model-runtime, the cache the Router's model runtime reads (the Router
 #     downloads it there itself on first start if it is missing; fetching it here just makes that start quicker)
 #
 # Needs the `hf` CLI (pip install huggingface_hub, e.g. into .venv). If a model is gated on the hub, accept its
@@ -19,11 +20,11 @@ if [ -z "$HF" ]; then
 fi
 [ -n "$HF" ] || { echo "the hf CLI is missing: .venv/bin/pip install huggingface_hub" >&2; exit 1; }
 
-for m in Qwen/Qwen3.8-27B Qwen/Qwen3.5-4B; do
+for m in openai/gpt-oss-120b openai/gpt-oss-20b; do
   echo "== $m -> $HF_HOME/hub"
-  "$HF" download "$m"
+  "$HF" download "$m" --exclude "metal/*" --exclude "original/*"
 done
-echo "== vllm-sr/d3-mini -> deploy/models/model-runtime"
+echo "== vllm-sr/d3-flash -> deploy/models/model-runtime"
 mkdir -p deploy/models/model-runtime
-"$HF" download vllm-sr/d3-mini --cache-dir deploy/models/model-runtime
+"$HF" download vllm-sr/d3-flash --cache-dir deploy/models/model-runtime
 echo "done. Disk: $(du -sh "$HF_HOME/hub" | cut -f1) in $HF_HOME/hub, $(du -sh deploy/models | cut -f1) in deploy/models"

@@ -16,6 +16,7 @@ import { useRunner } from "./run";
 import { DemoStrip, Upload } from "./Source";
 import { Stats } from "./Stats";
 import { Steps } from "./Steps";
+import amdLogo from "./assets/amd-logo.png";
 import styles from "./App.module.css";
 
 function useTheme(): [Theme, (t: Theme) => void] {
@@ -30,9 +31,9 @@ function useTheme(): [Theme, (t: Theme) => void] {
   return [theme, setTheme];
 }
 
-const SERVICES: [Service, string][] = [["router", "Router"], ["d3", "D3"], ["qwen27b", "Qwen 27B"], ["qwen4b", "Qwen 4B"]];
+const SERVICES: [Service, string][] = [["router", "Router"], ["d3", "D3"], ["ocr", "OCR"], ["oss20b", "gpt-oss-20b"], ["oss120b", "gpt-oss-120b"]];
 
-/** One failure in plain words: vision off is its own problem (the 27B is up but cannot read images). */
+/** One failure in plain words: vision off is its own problem (a model is up but cannot read images). */
 function failure(key: Service, name: string, why?: string) {
   if (why === "image input off") return `Vision off on ${name}`;
   if (why === "not served by the Router") return `${name} not on the Router`;
@@ -88,7 +89,7 @@ export function App() {
     return () => clearInterval(t);
   }, [refresh]);
 
-  // A new rejected upload is timed on Qwen 27B in the background; refresh the totals until that lands.
+  // A new upload the router kept off the 120B is timed on OCR + gpt-oss-120b in the background; refresh the totals until that lands.
   const pending = stats?.comparison?.pending_baseline ?? 0;
   useEffect(() => {
     if (!pending) return;
@@ -106,6 +107,8 @@ export function App() {
     <div className={styles.shell}>
       <header className={styles.bar}>
         <div className={styles.brand}>
+          <img className={styles.logo} src={amdLogo} alt="AMD" />
+          <span className={styles.mark}>Instinct</span>
           <span className={styles.chip}>MI300X, gfx942</span>
         </div>
         <div className={styles.title}>
@@ -168,6 +171,10 @@ export function App() {
           <Recent receipts={receipts} rejections={rejections} receiptCount={stats?.extracted} rejectionCount={stats?.rejected} />
         </aside>
       </div>
+      <footer className={styles.footer}>
+        Running locally on one AMD Instinct MI300X: D3 (vllm-sr/d3-flash) in the vllm-sr Router picks gpt-oss-20b or
+        gpt-oss-120b for every receipt; GPU OCR (PP-OCRv6) and both gpt-oss models in vLLM on ROCm.
+      </footer>
     </div>
   );
 }

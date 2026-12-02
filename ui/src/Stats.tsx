@@ -1,4 +1,4 @@
-/* Routed with D3 against everything on Qwen 27B, for the last image on its own or the images of the current Play all:
+/* Routed with D3 against everything on gpt-oss-120b (OCR, then the 120B reads every image), for the last image on its own or the images of the current Play all:
  * inference time, LLM tokens, and from the inference time, dollars and inference hours per million requests like these.
  * Then the totals from GET /api/stats. */
 import { motion, useReducedMotion } from "motion/react";
@@ -32,7 +32,7 @@ const Counter = ({ n }: { n: Num }) => (
   <AnimatedCounter value={Math.abs(n.value)} prefix={n.prefix} suffix={n.suffix} decimals={n.decimals ?? dec(n.value)} />
 );
 
-/** One comparison box: the saving as the headline, then routed with D3 against everything on Qwen 27B as two bars.
+/** One comparison box: the saving as the headline, then routed with D3 against everything on gpt-oss-120b as two bars.
  * Every box uses it, so they read the same way. */
 function Compare({ id, title, headline, caption, same, routed, all, note }: {
   /** `same` replaces the caption when the difference rounds to zero. */
@@ -55,7 +55,7 @@ function Compare({ id, title, headline, caption, same, routed, all, note }: {
           <Bar value={routed?.value ?? 0} max={max} tone="accent" />
         </div>
         <div className={styles.row}>
-          <dt>Everything on Qwen 27B</dt>
+          <dt>Everything on gpt-oss-120b</dt>
           <dd><span className={styles.sec}>{all ? <Counter n={all} /> : "\u2013"}</span></dd>
           <Bar value={all?.value ?? 0} max={max} tone="muted" />
         </div>
@@ -71,19 +71,21 @@ const TIMED = " Each model call is timed end to end through the Router.";
 function describe(t: Tally | null, routed: number, all: number, pending: number, badShare: number | null) {
   const n = t?.items.length ?? 0;
   if (!t || (n === 0 && t.mode === "image")) {
-    return { heading: "Inference stats for this request", note: "Run an image to compare: routed with D3 against sending it straight to Qwen 27B." };
+    return { heading: "Inference stats for this request", note: "Run an image to compare: routed with D3 against sending it straight to OCR + gpt-oss-120b." };
   }
   if (t.mode === "playall") {
-    const note = (pending ? `${pending} rejected ${pending === 1 ? "image is" : "images are"} still being timed on Qwen 27B and not counted yet. ` : "")
-      + "Rejected images count the 27B's measured time on that image; images the 27B read count the same read on both sides." + TIMED
+    const note = (pending ? `${pending} ${pending === 1 ? "image is" : "images are"} still being timed on gpt-oss-120b and not counted yet. ` : "")
+      + "Images the router kept off the 120B (rejected, or read by the 20B) count the 120B's measured time on that image; images it sent to the 120B count the same read on both sides." + TIMED
       + (badShare == null ? "" : ` The saving depends on how many uploads are bad; this demo set is about ${Math.round(badShare * 100)}% bad.`);
     return { heading: `Inference stats for ${n} of ${t.total ?? n} requests in this Play all`, note };
   }
   const c = t.items[0];
-  const d3 = routed - (c.route === "reject" ? 0 : all);
-  const note = c.all_27b_ms == null ? "Measuring how long Qwen 27B takes on this image..."
-    : c.route === "reject" ? `D3 and the Qwen 4B message took ${sec(routed)}; Qwen 27B was skipped. It would have taken ${sec(all)} on this image (measured).${TIMED}`
-    : `Qwen 27B read this image either way; D3 added ${sec(Math.max(0, d3))} to check it first.${TIMED}`;
+  const d3 = routed - (c.route !== "reject" && c.model === "gpt-oss-120b" ? all : routed);
+  const big = c.model === "gpt-oss-120b";
+  const note = c.all_120b_ms == null ? "Measuring how long OCR + gpt-oss-120b takes on this image..."
+    : c.route === "reject" ? `D3 and the gpt-oss-20b message took ${sec(routed)}; no OCR, no 120B. Sending it straight to OCR + gpt-oss-120b takes ${sec(all)} on this image (measured).${TIMED}`
+    : big ? `The router sent this image to gpt-oss-120b, so it was read the same way on both paths; D3 added ${sec(Math.max(0, d3))} to check it first.${TIMED}`
+    : `D3 found it easy to read, so gpt-oss-20b read it: ${sec(routed)} with D3 and OCR. OCR + gpt-oss-120b takes ${sec(all)} on this image (measured).${TIMED}`;
   return { heading: "Inference stats for this request", note };
 }
 
@@ -91,23 +93,23 @@ const word = (d: number, less: string, more: string) => (d < 0 ? more : less);
 const pct = (d: number, base: number) => (base > 0 ? ` (${Math.round(Math.abs(d / base) * 100)}%)` : "");
 const sum = <T,>(xs: T[], f: (x: T) => number) => xs.reduce((a, x) => a + f(x), 0);
 
-/** LLM tokens for the images in the Inference time box: the Qwen models' prompt plus completion, routed against all on
- * Qwen 27B. */
+/** LLM tokens for the images in the Inference time box: the gpt-oss models' prompt plus completion, routed against all
+ * on gpt-oss-120b. */
 function Tokens({ tally }: { tally: Tally | null }) {
-  const items = (tally?.items ?? []).filter((x) => x.all_27b_ms != null && x.routed_tokens != null && x.all_27b_tokens != null);
+  const items = (tally?.items ?? []).filter((x) => x.all_120b_ms != null && x.routed_tokens != null && x.all_120b_tokens != null);
   const these = tally?.mode === "playall" ? "these images" : "this image";
   // D3 is not an LLM: it reads the image (input tokens) and writes none, and its cost is in the inference time.
   const tok = items.length ? sum(items, (x) => (x.routed_tokens ?? 0) - (x.d3_tokens ?? 0)) : null;
-  const tok27 = items.length ? sum(items, (x) => x.all_27b_tokens ?? 0) : null;
+  const tokBig = items.length ? sum(items, (x) => x.all_120b_tokens ?? 0) : null;
   const tokD3 = sum(items, (x) => x.d3_tokens ?? 0);
-  const d = tok != null && tok27 != null ? tok27 - tok : null;
+  const d = tok != null && tokBig != null ? tokBig - tok : null;
   return (
     <Compare id="tok-title" title="LLM tokens"
       headline={d == null ? null : { value: d, decimals: 0 }}
-      caption={d == null ? "" : `${word(d, "fewer", "more")} Qwen tokens for ${these}${pct(d, tok27 ?? 0)}`}
-      same={tally?.mode === "image" ? "Same Qwen tokens on both paths: Qwen 27B read this image either way" : "Same Qwen tokens on both paths"}
-      routed={tok == null ? null : { value: tok, decimals: 0 }} all={tok27 == null ? null : { value: tok27, decimals: 0 }}
-      note={tok == null ? "Run an image to compare." : `Qwen 4B or 27B, prompt plus completion. D3 also read ${plain(tokD3, 0)} image tokens and wrote none; its cost is in the inference time.`} />
+      caption={d == null ? "" : `${word(d, "fewer", "more")} gpt-oss tokens for ${these}${pct(d, tokBig ?? 0)}`}
+      same={tally?.mode === "image" ? "Same tokens on both paths: gpt-oss-120b read this image either way" : "Same tokens on both paths"}
+      routed={tok == null ? null : { value: tok, decimals: 0 }} all={tokBig == null ? null : { value: tokBig, decimals: 0 }}
+      note={tok == null ? "Run an image to compare." : `gpt-oss-20b or gpt-oss-120b, prompt plus completion (reasoning included). D3 also read ${plain(tokD3, 0)} image tokens and wrote none; its cost is in the inference time.`} />
   );
 }
 
@@ -115,16 +117,16 @@ function Tokens({ tally }: { tally: Tally | null }) {
  * per request x 1e6 / 3600, priced at the GPU hour price. Measured one request at a time, so an upper bound: a busy
  * server batches many requests on the GPU at once. */
 function Costs({ tally, price }: { tally: Tally | null; price: StatsT["gpu_price"] }) {
-  const items = (tally?.items ?? []).filter((x) => x.all_27b_ms != null);
+  const items = (tally?.items ?? []).filter((x) => x.all_120b_ms != null);
   const n = items.length;
   const these = tally?.mode === "playall" ? "these images" : "this image";
   const h = n ? sum(items, (x) => x.routed_ms) / n * 1000 / 3600 : null;
-  const h27 = n ? sum(items, (x) => x.all_27b_ms ?? 0) / n * 1000 / 3600 : null;
+  const hBig = n ? sum(items, (x) => x.all_120b_ms ?? 0) / n * 1000 / 3600 : null;
   const rate = price?.usd_per_hour;
   const usd = h != null && rate != null ? h * rate : null;
-  const usd27 = h27 != null && rate != null ? h27 * rate : null;
-  const dH = h != null && h27 != null ? h27 - h : null;
-  const dUsd = usd != null && usd27 != null ? usd27 - usd : null;
+  const usdBig = hBig != null && rate != null ? hBig * rate : null;
+  const dH = h != null && hBig != null ? hBig - h : null;
+  const dUsd = usd != null && usdBig != null ? usdBig - usd : null;
   const hours = (v: number): Num => ({ value: v, decimals: 1, suffix: "\u00a0h" });
   const dollars = (v: number): Num => ({ value: v, prefix: "$" });
   const bound = "Measured one request at a time; a busy server runs many requests together on the GPU, so the real cost per request is lower (this is an upper bound).";
@@ -132,27 +134,59 @@ function Costs({ tally, price }: { tally: Tally | null; price: StatsT["gpu_price
     <>
       <Compare id="usd-title" title="Dollars per million requests like this one"
         headline={dUsd == null ? null : dollars(dUsd)}
-        caption={dUsd == null ? "" : `${word(dUsd, "saved", "extra")} per million requests like ${these}${pct(dUsd, usd27 ?? 0)}`}
+        caption={dUsd == null ? "" : `${word(dUsd, "saved", "extra")} per million requests like ${these}${pct(dUsd, usdBig ?? 0)}`}
         same="About the same cost on both paths"
-        routed={usd == null ? null : dollars(usd)} all={usd27 == null ? null : dollars(usd27)}
+        routed={usd == null ? null : dollars(usd)} all={usdBig == null ? null : dollars(usdBig)}
         note={rate == null ? "No GPU price set." : h == null ? "Run an image to compare." : `Inference hours at $${plain(rate, 2)} per GPU hour (${price!.source}, checked ${price!.checked}). ${bound}`} />
       <Compare id="hours-title" title="Inference hours per million requests like this one"
         headline={dH == null ? null : hours(dH)}
-        caption={dH == null ? "" : `inference hours ${word(dH, "saved", "extra")} per million requests like ${these}${pct(dH, h27 ?? 0)}`}
+        caption={dH == null ? "" : `inference hours ${word(dH, "saved", "extra")} per million requests like ${these}${pct(dH, hBig ?? 0)}`}
         same="About the same inference hours on both paths"
-        routed={h == null ? null : hours(h)} all={h27 == null ? null : hours(h27)}
-        note={h == null ? "Run an image to compare." : `Inference time per request times 1 million, on the one MI300X serving D3 and both Qwen models. ${bound}`} />
+        routed={h == null ? null : hours(h)} all={hBig == null ? null : hours(hBig)}
+        note={h == null ? "Run an image to compare." : `Inference time per request times 1 million, on the one MI300X serving D3, the OCR and both gpt-oss models. ${bound}`} />
     </>
+  );
+}
+
+const LANE_ORDER: [string, string, string][] = [
+  ["gpt-oss-20b", "gpt-oss-20b", "small"], ["gpt-oss-120b", "gpt-oss-120b", "big"],
+];
+
+/** Where the router sent the images in the Inference time box: how many each model handled (rejections included,
+ * since the 20B writes their message). Without the router all of them go to gpt-oss-120b. */
+function Routing({ tally }: { tally: Tally | null }) {
+  const items = tally?.items ?? [];
+  if (!items.length) return null;
+  const n = items.length;
+  const count = (m: string) => items.filter((x) => x.model === m).length;
+  const rejected = items.filter((x) => x.route === "reject").length;
+  return (
+    <section className={styles.gpu} aria-labelledby="route-title">
+      <h3 id="route-title" className={styles.h3}>Where the router sent {tally?.mode === "image" ? "this request" : "these requests"}</h3>
+      <dl className={styles.compare}>
+        {LANE_ORDER.map(([m, label, tone]) => (
+          <div key={m} className={styles.row} data-model={tone}>
+            <dt>{label}</dt>
+            <dd><span className={styles.sec}>{count(m)}</span></dd>
+            <Bar value={count(m)} max={n} tone={tone === "small" ? "accent" : "muted"} />
+          </div>
+        ))}
+      </dl>
+      <p className={styles.note}>
+        {`${count("gpt-oss-20b") - rejected} read by gpt-oss-20b (easy to read), ${rejected} rejected with a gpt-oss-20b retake message, `
+          + `${count("gpt-oss-120b")} read by gpt-oss-120b (hard to read or borderline). Without the router, all ${n} go to gpt-oss-120b.`}
+      </p>
+    </section>
   );
 }
 
 export function Stats({ stats, tally, badShare }: { stats: StatsT | null; tally: Tally | null; badShare: number | null }) {
   const s = stats;
-  const counted = (tally?.items ?? []).filter((x) => x.all_27b_ms != null);
+  const counted = (tally?.items ?? []).filter((x) => x.all_120b_ms != null);
   const pending = (tally?.items.length ?? 0) - counted.length;
   const routed = counted.reduce((a, x) => a + x.routed_ms, 0) / 1000;
-  const all = counted.reduce((a, x) => a + (x.all_27b_ms ?? 0), 0) / 1000;
-  // Signed: an image the 27B reads anyway costs a little more routed (D3 runs first), and the page says so.
+  const all = counted.reduce((a, x) => a + (x.all_120b_ms ?? 0), 0) / 1000;
+  // Signed: an image the 120B reads anyway costs a little more routed (D3 runs first), and the page says so.
   const diffPct = all > 0 ? Math.round(((all - routed) / all) * 100) : 0;
   const { heading, note } = describe(tally, routed * 1000, all * 1000, pending, badShare);
   const empty = counted.length === 0;
@@ -165,10 +199,11 @@ export function Stats({ stats, tally, badShare }: { stats: StatsT | null; tally:
       <h2 className={styles.heading}>{heading}</h2>
       <Compare id="time-title" title="Inference time"
         headline={empty ? null : { value: diffPct, suffix: "%", decimals: 0 }}
-        caption={`${diffPct < 0 ? "more" : "less"} inference time than sending ${tally?.mode === "image" ? "this image" : "the same images"} straight to Qwen 27B`}
-        same={`About the same inference time as sending ${tally?.mode === "image" ? "this image" : "the same images"} straight to Qwen 27B`}
+        caption={`${diffPct < 0 ? "more" : "less"} inference time than sending ${tally?.mode === "image" ? "this image" : "the same images"} straight to gpt-oss-120b`}
+        same={`About the same inference time as sending ${tally?.mode === "image" ? "this image" : "the same images"} straight to gpt-oss-120b`}
         routed={empty ? null : { value: routed, decimals: 1, suffix: "\u00a0s" }} all={empty ? null : { value: all, decimals: 1, suffix: "\u00a0s" }}
         note={note} />
+      <Routing tally={tally} />
       <Tokens tally={tally} />
 
       <Costs tally={tally} price={s?.gpu_price} />

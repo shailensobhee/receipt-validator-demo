@@ -14,6 +14,7 @@ export interface Run {
   received?: Events["received"];
   d3?: Events["d3"];
   route?: Events["route"];
+  ocr?: Events["ocr"];
   message?: Events["message"];
   extract?: Events["extract"];
   sumcheck?: Events["sumcheck"];
@@ -30,7 +31,7 @@ export interface Run {
 export interface Tally { mode: "image" | "playall"; items: (Comparison & { name: string })[]; total?: number }
 
 /** The server sends a keep-alive every 2 s, but a proxy in between (VS Code port forwarding, an SSH tunnel) can hold
- * those back while a slow step runs. The server times out every step itself (Qwen 27B after 120 s) and reports it, so
+ * those back while a slow step runs. The server times out every step itself (gpt-oss after 180 s) and reports it, so
  * only this much silence means the connection is really gone. */
 const SILENCE_MS = 150000;
 
@@ -53,13 +54,13 @@ export function useRunner(onFinished: () => void) {
   const finished = useRef(onFinished);
   finished.current = onFinished;
 
-  /** A new rejected image has no 27B time yet: the server measures it right after the run. Poll for up to a minute. */
+  /** An image the router did not send to the 120B has no 120B time yet: the server measures it right after the run. Poll for up to a minute. */
   const fillBaseline = useCallback(async (sha: string) => {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 2000));
       const b = await getBaseline(sha).catch(() => null);
       if (b?.ms != null) {
-        setTally((t) => (t ? { ...t, items: t.items.map((x) => (x.image_sha256 === sha ? { ...x, all_27b_ms: b.ms, all_27b_tokens: b.tokens } : x)) } : t));
+        setTally((t) => (t ? { ...t, items: t.items.map((x) => (x.image_sha256 === sha ? { ...x, all_120b_ms: b.ms, all_120b_tokens: b.tokens } : x)) } : t));
         return;
       }
     }
@@ -85,7 +86,7 @@ export function useRunner(onFinished: () => void) {
           setTally((t) => (playingRef.current && t?.mode === "playall"
             ? { ...t, items: [...t.items.filter((x) => x.image_sha256 !== c.image_sha256), item] }
             : { mode: "image", items: [item] }));
-          if (c.all_27b_ms == null) void fillBaseline(c.image_sha256);
+          if (c.all_120b_ms == null) void fillBaseline(c.image_sha256);
         }
       }
       if (event === "error") route = "error";
