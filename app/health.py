@@ -48,7 +48,8 @@ def listing(path, pick):
 
 
 def ids(body):
-    return {m.get("id") for m in body.get("data") or []} | {m.get("id") for m in body.get("models") or []}
+    # newer Routers list System One models as {"name": ...} under "models"
+    return {m.get("id") for m in body.get("data") or []} | {m.get("id") or m.get("name") for m in body.get("models") or []}
 
 
 def probes():

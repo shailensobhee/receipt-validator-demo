@@ -21,6 +21,7 @@ import { SamplePane, Upload } from "./Source";
 import { Stats } from "./Stats";
 import { Steps } from "./Steps";
 import { useImageSrc } from "./useImage";
+import amdLogo from "./assets/amd-logo.png";
 import styles from "./App.module.css";
 
 function useTheme(): [Theme, (t: Theme) => void] {
@@ -161,6 +162,9 @@ export function App() {
     <div className={styles.shell}>
       <header className={styles.bar}>
         <div className={styles.brand}>
+          <img className={styles.logo} src={amdLogo} alt="AMD" />
+          <span className={styles.mark}>Instinct</span>
+          <span className={styles.chip}>MI300X, gfx942</span>
           {landing && (
             <a className={styles.back} href={landing} aria-label="Back to all demos">
               <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -262,8 +266,8 @@ export function App() {
         </aside>
       </div>
       <footer className={styles.footer}>
-        Uploads are processed by the hosted vllm-sr API (research and evaluation use). Please do not upload receipts with
-        personal data.
+        Running locally on one AMD Instinct MI300X: D3 (vllm-sr/d3-flash) in the vllm-sr Router, Qwen3.8-27B and Qwen3.5-4B
+        in vLLM on ROCm.
       </footer>
     </div>
   );

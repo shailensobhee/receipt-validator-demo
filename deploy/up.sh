@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 source deploy/common.sh
 UTIL_27B="${GPU_UTIL_27B:-0.62}"
 UTIL_4B="${GPU_UTIL_4B:-0.08}"
-D3_GIB=24   # rough GPU memory for the Router's d3-mini runtime (weights ~8.5 GB plus working memory)
+D3_GIB=40   # rough GPU memory for the Router's d3-flash runtime (9B weights ~18 GB plus working memory)
 
 say "Checks"
 command -v rocm-smi >/dev/null || die "rocm-smi not found: install ROCm (the AMD GPU driver stack) first"

@@ -21,7 +21,7 @@
 set -euo pipefail
 DOCKER="${DOCKER:-docker}"
 HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
-IMAGE="${IMAGE:-vllm/vllm-openai-rocm:v0.29.0}"
+IMAGE="${IMAGE:-vllm/vllm-openai-rocm:v0.34.0}"
 NETWORK=vllm-sr-network
 
 case "${1:-}" in
