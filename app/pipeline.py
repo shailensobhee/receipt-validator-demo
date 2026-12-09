@@ -1,5 +1,6 @@
 """One upload through the whole flow, as a stream of (event, data) pairs (docs/API.md, POST /api/check)."""
 import json
+import os
 import time
 import traceback
 
@@ -79,7 +80,26 @@ def standard_message(route, e):
     return template(route), f"standard message (LLM {why})"
 
 
-def run(con, upload_id, file, image_bytes, mime, size, image_sha256=None, cancelled=lambda: False, visitor_id=None):
+COLD = os.environ.get("EXTRACT_COLD", "0") == "1"  # a local Router: no prefix-cache reuse, as in the baseline
+LARGE = os.environ.get("LARGE_MODEL", "qwen-large")  # the model the "everything on the biggest model" baseline uses
+
+
+def comparison(image_sha256, route, picked, steps, d3_tokens, llm_tokens, baseline_ms, baseline_tokens):
+    """This image alone: routed (D3, then the retake message or the read on the model the Router picked) against sending
+    it straight to the large model to read. An image the Router sent to the large model was read the same way on both
+    sides; any other uses the large model's measured time on this image (None until measured)."""
+    model = (picked or {}).get("model")
+    read = "extract" in steps
+    same = read and model == LARGE
+    return {"image_sha256": image_sha256, "route": route["route"], "tier": route.get("tier"), "model": model,
+            "routed_ms": round(steps.get("d3", 0) + (steps["extract"] if read else steps.get("message", 0)), 1),
+            "all_large_ms": round(steps["extract"], 1) if same else baseline_ms(image_sha256),
+            "routed_tokens": (d3_tokens or 0) + (llm_tokens or 0), "d3_tokens": d3_tokens or 0,
+            "all_large_tokens": llm_tokens if same else baseline_tokens(image_sha256)}
+
+
+def run(con, upload_id, file, image_bytes, mime, size, image_sha256=None, cancelled=lambda: False, visitor_id=None,
+        baseline_ms=lambda sha: None, baseline_tokens=lambda sha: None):
     t0 = time.perf_counter()
     steps = {}
     image_sha256 = image_sha256 or db.sha256(image_bytes)
@@ -106,6 +126,7 @@ def run(con, upload_id, file, image_bytes, mime, size, image_sha256=None, cancel
             step = go("message"); t = time.perf_counter()
             try:
                 text, steps["message"], usage, picked = write_message(d3, route)
+                llm_tokens = usage.get("total_tokens")
                 msg = {"text": text, "model": MESSAGE_MODEL, "routed": picked, "ms": steps["message"],
                        "tokens": usage.get("total_tokens"), "completion_tokens": usage.get("completion_tokens"),
                        "reasoning_tokens": reasoning_tokens(usage)}
@@ -115,6 +136,7 @@ def run(con, upload_id, file, image_bytes, mime, size, image_sha256=None, cancel
                 text, fallback = standard_message(route, e)
                 steps["message"] = round((time.perf_counter() - t) * 1000, 1)
                 msg = {"text": text, "model": "template", "ms": steps["message"], "tokens": None, "fallback": fallback}
+                picked, llm_tokens = None, 0
             yield "message", msg
             step = go("db"); t = time.perf_counter()
             rid = db.add_rejection(con, upload_id, file, route["reasons"], text, d3, steps["message"], image_sha256,
@@ -123,7 +145,8 @@ def run(con, upload_id, file, image_bytes, mime, size, image_sha256=None, cancel
             yield "stored", {"table": "rejections", "id": rid, "needs_review": 0}
         else:
             step = go("extract")
-            rc, steps["extract"], usage, picked = extract(image_bytes, mime)
+            rc, steps["extract"], usage, picked = extract(image_bytes, mime, tier=route.get("tier"), cold=COLD)
+            llm_tokens = (usage.get("prompt_tokens") or 0) + (usage.get("completion_tokens") or 0)
             yield "extract", {"receipt": rc, "model": EXTRACT_MODEL, "routed": picked, "ms": steps["extract"],
                               "prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens"),
                               "reasoning_tokens": reasoning_tokens(usage)}
@@ -136,7 +159,9 @@ def run(con, upload_id, file, image_bytes, mime, size, image_sha256=None, cancel
             rid = db.add_receipt(con, upload_id, file, rc, sc, d3, needs_review, steps["extract"], image_sha256, visitor_id)
             steps["db"] = round((time.perf_counter() - t) * 1000, 1)
             yield "stored", {"table": "receipts", "id": rid, "needs_review": int(needs_review)}
-        yield "done", {"total_ms": round((time.perf_counter() - t0) * 1000, 1), "steps": steps}
+        yield "done", {"total_ms": round((time.perf_counter() - t0) * 1000, 1), "steps": steps,
+                       "comparison": comparison(image_sha256, route, picked, steps, d3_tokens, llm_tokens,
+                                                baseline_ms, baseline_tokens)}
     except Cancelled:
         return
     except Exception as e:  # noqa: BLE001 - reported to the UI as the step that failed, in plain words

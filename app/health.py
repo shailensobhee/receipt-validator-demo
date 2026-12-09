@@ -58,9 +58,32 @@ def probes():
     chat, cwhy = listing("/pt/api/info", ids)
     if cwhy == "not found":  # a local Router: its /v1/models lists the chat models too
         chat, cwhy = models, why
+        if models is not None and check.MODEL not in models:
+            # A local Router lists only vllm-sr/auto on /v1/models and serves D3 on /v1/systemone alone: ask D3 one
+            # tiny text question there (local, so it costs no quota).
+            out["d3"] = local_d3()
     for role, model in (("extract", extract.MODEL), ("retake", message.MODEL)):
         out[role] = (True, None) if chat and model in chat else (False, cwhy or "not served")
     return out
+
+
+def local_d3():
+    """(ok, why) from one text-only D3 question on a local Router's /v1/systemone."""
+    try:
+        r = requests.post(check.ROUTER, json={"model": check.MODEL, "state": "health check",
+                                               "questions": {"q": {"type": "noul", "instructions": "This is a test."}}},
+                          timeout=(5, 30))
+    except requests.Timeout:
+        return False, "timed out"
+    except requests.RequestException:
+        return False, "unreachable"
+    if r.status_code != 200:
+        print(f"health probe /v1/systemone: HTTP {r.status_code} {r.text[:300]}", flush=True)
+        return False, "down" if r.status_code >= 500 else "error"
+    try:
+        return ("q" in r.json()["answers"]), None
+    except Exception:  # noqa: BLE001
+        return False, "error"
 
 
 def check_one(name, ok, why):

@@ -55,7 +55,7 @@ export interface Events {
     reasoning_tokens?: number | null };
   sumcheck: SumCheck;
   stored: { table: "receipts" | "rejections"; id: number; needs_review: number };
-  done: { total_ms: number; steps: Record<string, number> };
+  done: { total_ms: number; steps: Record<string, number>; comparison?: Comparison };
   /** Plain words only. reason: unavailable, timeout, busy, too_long, key or error; detail: one line on what failed;
    * skipped: the steps that did not run because of it (route, model, sumcheck, stored). reason "key": the visitor's API
    * key failed (code invalid, disabled or quota); the server has dropped it. */
@@ -75,7 +75,23 @@ export interface Config { play_all: boolean; max_upload_mb: number; uploads_per_
   /** The model names the server asks for (D3_MODEL, EXTRACT_MODEL, MESSAGE_MODEL). */
   models?: { d3: string; extract: string; message: string };
   /** How long the server waits for each model's answer, in seconds. */
-  timeouts_s?: { d3: number; extract: number; message: number } }
+  timeouts_s?: { d3: number; extract: number; message: number };
+  /** The routed-vs-large-model comparison (a local Qwen fleet); absent on servers without it. */
+  compare?: CompareInfo }
+
+export interface CompareInfo { enabled: boolean; large_model: string; large_label: string;
+  gpu_price: { usd_per_hour: number; source: string; checked: string }; gpu: string; baseline_measured_at?: string | null;
+  warning?: string | null }
+
+/** One image: routed with D3 (D3, then the model the Router picked) against sending it straight to the large model.
+ * all_large_* are null while the large model's run on a new image is still being measured. Tokens are prompt plus
+ * completion; routed_tokens includes D3's (d3_tokens). */
+export interface Comparison {
+  image_sha256: string; route: RouteName; tier?: string | null; model?: string | null; routed_ms: number;
+  all_large_ms: number | null; routed_tokens?: number; d3_tokens?: number; all_large_tokens?: number | null;
+}
+export const getBaseline = (sha: string) =>
+  getJson<{ image_sha256: string; ms: number | null; tokens: number | null; measuring: boolean }>(`api/baseline/${sha}`);
 
 export interface ReceiptRow { id: number; file: string; image_url: string; created_at: string; needs_review: number; receipt: Receipt; sumcheck_ok: boolean; d3?: D3 }
 export interface RejectionRow { id: number; file: string; image_url: string; created_at: string; reasons: Reason[]; message: string; d3?: D3 }

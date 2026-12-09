@@ -1,0 +1,82 @@
+# vllm-sr Router config for the receipt intake demo on one MI300X, with a local Qwen fleet (vllm-sr 0.5.0.dev, schema v0.5).
+#
+# - D3 (vllm-sr/d3-flash) runs inside the Router's model runtime on the GPU and answers on /v1/systemone. The demo
+#   asks it once per upload: is this a usable receipt, and how easy is it to read (app/check.py).
+# - Three Qwen vLLM containers (deploy/serve_llm.sh): qwen-small Qwen3.5-4B, qwen-medium Qwen3.5-9B, qwen-large
+#   Qwen3.8-27B, reached by container name on the vllm-sr-network Docker network.
+# - The app asks for vllm-sr/auto on every LLM call and the Router picks the model. The app passes D3's reading tier
+#   as request metadata (metadata.tier = small | medium | large, from D3's "easy to read" probability, app/check.py);
+#   the Router's metadata signal turns it into a decision. Text-only calls (the retake message) go to `fast`.
+# - The listener binds 127.0.0.1 only.
+version: v0.5
+listeners:
+  - name: http-8899
+    address: 127.0.0.1
+    port: 8899
+    timeout: 600s
+    apis:
+      chat_completions: {}
+      responses: {}
+      messages: {}
+      images: {}
+      systemone:
+        schema: vllm-sr/4.0
+        models: [vllm-sr/d3-flash]
+global:
+  model_catalog:
+    deployments:
+      d3flash:
+        provider: model_runtime
+        artifact: vllm-sr/d3-flash
+        device: rocm
+providers:
+  defaults:
+    model: qwen-large
+  models:
+    - name: qwen-small
+      provider_model_id: qwen-small
+      backend_refs:
+        - {name: primary, provider: vllm, endpoint: "rid-qwen-small:8000", protocol: http}
+    - name: qwen-medium
+      provider_model_id: qwen-medium
+      backend_refs:
+        - {name: primary, provider: vllm, endpoint: "rid-qwen-medium:8000", protocol: http}
+    - name: qwen-large
+      provider_model_id: qwen-large
+      backend_refs:
+        - {name: primary, provider: vllm, endpoint: "rid-qwen-large:8000", protocol: http}
+recipes:
+  - name: default
+    signals:
+      input_modality:
+        - {name: has_image, modality: image}
+      metadata:
+        - {name: tier_small, key: tier, predicate: {equals: small}}
+        - {name: tier_medium, key: tier, predicate: {equals: medium}}
+        - {name: tier_large, key: tier, predicate: {equals: large}}
+    decisions:
+      - name: read_easy
+        description: A receipt D3 found easy to read goes to the small model.
+        priority: 40
+        rules: {operator: AND, conditions: [{type: input_modality, name: has_image}, {type: metadata, name: tier_small}]}
+        modelRefs: [{model: qwen-small, use_reasoning: false}]
+      - name: read_medium
+        description: A receipt D3 found fairly easy to read goes to the medium model.
+        priority: 30
+        rules: {operator: AND, conditions: [{type: input_modality, name: has_image}, {type: metadata, name: tier_medium}]}
+        modelRefs: [{model: qwen-medium, use_reasoning: false}]
+      - name: read_hard
+        description: A hard-to-read or borderline receipt goes to the large model.
+        priority: 20
+        rules: {operator: AND, conditions: [{type: input_modality, name: has_image}, {type: metadata, name: tier_large}]}
+        modelRefs: [{model: qwen-large, use_reasoning: false}]
+      - name: vision
+        description: Any other image goes to the large model.
+        priority: 10
+        rules: {operator: AND, conditions: [{type: input_modality, name: has_image}]}
+        modelRefs: [{model: qwen-large, use_reasoning: false}]
+      - name: fast
+        description: Text only (the retake message) goes to the small model.
+        priority: 100
+        rules: {operator: AND, conditions: []}
+        modelRefs: [{model: qwen-small, use_reasoning: false}]

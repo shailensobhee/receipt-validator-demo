@@ -30,3 +30,17 @@
 .problemList { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .problemList li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 2rem; align-items: center; gap: var(--space-3); }
 .problemList li > :last-child { text-align: right; font-weight: 500; }
+
+/* The routed-vs-large-model comparison (ported from the local gpt-oss demo). */
+.saved { display: flex; flex-direction: column; gap: var(--space-1); }
+.savedNum { --text-3xl: var(--text-2xl); font-size: var(--text-2xl); line-height: 1.1; font-weight: 500; }
+.savedText { font-size: var(--text-sm); color: var(--text-secondary); }
+.compare { margin: 0; display: grid; gap: var(--space-2); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px var(--space-3); }
+.row dt { color: var(--text-secondary); }
+.row dd { margin: 0; }
+.row > :last-child { grid-column: 1 / -1; }
+.sec { --text-3xl: var(--text-lg); }
+.heading { font-size: var(--text-xl); text-align: center; }
+.warning { font-size: var(--text-xs); color: var(--warning); border-left: 2px solid var(--warning); padding-left: var(--space-2); }
+.gpu .bar { height: 8px; }

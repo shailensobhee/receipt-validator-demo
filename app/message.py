@@ -70,6 +70,8 @@ def write_message(d3, route, timeout=None):
     what the Router picked. Raises gate.ModelError; an empty answer raises ValueError (the caller uses template())."""
     body = {"model": MODEL, "temperature": 0, "max_tokens": MAX_TOKENS,
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": describe(d3, route)}]}
+    if route.get("tier"):  # a local Router's metadata signal sends it to the small model (deploy/router.yaml)
+        body["metadata"] = {"tier": route["tier"]}
     r, ms = gate.post("chat", ROUTER, body, timeout or gate.timeout("retake"), model="retake", headers=DEBUG)
     out = r.json()
     text = (out["choices"][0]["message"].get("content") or "").strip()

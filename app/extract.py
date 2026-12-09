@@ -81,11 +81,13 @@ def prepare(image_bytes, mime):
     return buf.getvalue(), "image/jpeg"
 
 
-def extract(image_bytes, mime="image/jpeg", timeout=None, upscale=True, cold=False, max_tokens=MAX_TOKENS):
+def extract(image_bytes, mime="image/jpeg", timeout=None, upscale=True, cold=False, max_tokens=MAX_TOKENS, tier=None):
     """Returns (receipt dict, ms, usage, routed).
 
     cold: a fresh vLLM cache_salt per request (a local vLLM only), so a repeated image does not reuse cached prefix
     blocks. The hosted API does not take it, so it is off by default.
+    tier: D3's reading tier (check.tier_for), sent as request metadata so a local Router's metadata signal picks the
+    model (deploy/router.yaml). None sends no metadata (the hosted API routes on its own).
     """
     if upscale:
         image_bytes, mime = prepare(image_bytes, mime)
@@ -96,6 +98,8 @@ def extract(image_bytes, mime="image/jpeg", timeout=None, upscale=True, cold=Fal
             "response_format": {"type": "json_schema", "json_schema": {"name": "receipt", "schema": SCHEMA, "strict": True}}}
     if cold:
         body["cache_salt"] = uuid.uuid4().hex
+    if tier:
+        body["metadata"] = {"tier": tier}
     r, ms = gate.post("chat", ROUTER, body, timeout or gate.timeout("extract"), model="extract", headers=DEBUG)
     out = r.json()
     picked = routed(r)

@@ -75,11 +75,37 @@ CHECKS = {
 }
 REVIEW_ONLY_FOR = {"invoice": {"complete"}}  # kind -> checks that can only send it to review
 
+# Which Qwen reads a receipt (local Qwen fleet, deploy/router.yaml). One more D3 question in the same call: how easy the
+# print is to read. The app passes the answer to the Router as request metadata (metadata.tier) and the Router's
+# metadata signal picks the model; the app never names a model. Measured with d3-flash on the 24 demo images on an
+# MI300X (2026-12-09): the clean, sharp receipts scored 0.83 to 0.95 (berghotel .93, matcha .95, crumpled .83, cash
+# template .91), the medium ones 0.65 to 0.75 (cord010 .69, cord027 .75, faded-creased .65), the dense, faint or long
+# CORD receipts 0.27 to 0.58. Rejected images never reach a reader: the small model writes their retake message.
+EASY = ("easy", "Every word and number on the receipt is easy to read.", "Easy to read")
+SMALL_FROM = float(os.environ.get("TIER_SMALL_FROM", "0.80"))
+MEDIUM_FROM = float(os.environ.get("TIER_MEDIUM_FROM", "0.60"))
+TIERS = ("small", "medium", "large")
+
 def questions():
     q = {"kind": KIND}
     for key, (statement, *_rest) in CHECKS.items():
         q[key] = {"type": "noul", "instructions": statement}
+    q[EASY[0]] = {"type": "noul", "instructions": EASY[1]}
     return q
+
+
+def tier_for(route, easy):
+    """(tier, why): the reading tier the Router maps to a model. Rejected: the retake message (small model, text only);
+    borderline (review): the large model; else by D3's easy-to-read probability."""
+    if route == "reject":
+        return "message", "Rejected: the small model writes the retake message"
+    if route == "review":
+        return "large", "Borderline photo: the large model reads it"
+    if easy >= SMALL_FROM:
+        return "small", f"Easy to read ({easy:.0%}): the small model reads it"
+    if easy >= MEDIUM_FROM:
+        return "medium", f"Fairly easy to read ({easy:.0%}): the medium model reads it"
+    return "large", f"Hard to read ({easy:.0%}): the large model reads it"
 
 
 MAX_IMAGE_BYTES = 6_000_000  # the Router refuses images over 8 MB; D3 reads at most 1.6 MP anyway
@@ -178,4 +204,7 @@ def decide(answers, size=None):
     if shown and shown[0]["key"] == "kind":
         shown = shown[:1]
     summary = ", ".join(r["label"] for r in shown) if shown else "Readable receipt"
-    return d3, {"route": route, "reasons": reasons, "summary": summary}
+    easy = round(float(answers[EASY[0]]["noul"]), 4) if EASY[0] in answers else 0.0
+    d3["easy"] = {"label": EASY[2], "prob": easy, "small_from": SMALL_FROM, "medium_from": MEDIUM_FROM}
+    tier, why = tier_for(route, easy)
+    return d3, {"route": route, "reasons": reasons, "summary": summary, "tier": tier, "tier_why": why}

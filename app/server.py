@@ -49,6 +49,78 @@ import visitors  # noqa: E402
 
 keys.install_redaction()  # nothing key-shaped reaches the log, whatever prints it
 
+import gpuinfo  # noqa: E402
+from extract import extract  # noqa: E402
+
+# The cost comparison (local Qwen fleet): routed with D3 against sending every image straight to the large model.
+# data/demo/baseline.json holds the large model's time and tokens on every demo image (deploy/measure.sh, measured on
+# this server's GPU); an upload the Router did not send to the large model is measured once in the background after its
+# run (kept in memory). GPU_USD_PER_HOUR prices the dollars box.
+BASELINE_FILE = "data/demo/baseline.json"
+BASELINE_LOCK = threading.Lock()  # one baseline measurement at a time
+MEASURED = {}  # image sha256 -> (ms, tokens), uploads measured since start
+MEASURING = set()
+COMPARE = os.environ.get("COMPARE", "1") == "1"
+GPU_PRICE = ({"usd_per_hour": float(os.environ["GPU_USD_PER_HOUR"]), "source": "GPU_USD_PER_HOUR set on the server",
+              "checked": time.strftime("%Y-%m-%d")} if os.environ.get("GPU_USD_PER_HOUR") else
+             {"usd_per_hour": 2.59, "source": "DigitalOcean GPU Droplet, MI300X, on-demand", "checked": "2026-10-26"})
+GPU_NAME = gpuinfo.gpu_name()
+
+
+def read_baseline():
+    """{sha256: (ms, tokens)} and the file itself, re-read per call so a fresh deploy/measure.sh shows at once."""
+    try:
+        doc = json.load(open(BASELINE_FILE))
+    except (OSError, ValueError):
+        return {}, None
+    return {i["sha256"]: (i["ms"], (i.get("prompt_tokens") or 0) + (i.get("completion_tokens") or 0))
+            for i in doc.get("images", [])}, doc
+
+
+def baseline_ms(sha):
+    b = read_baseline()[0].get(sha) or MEASURED.get(sha)
+    return b[0] if b else None
+
+
+def baseline_tokens(sha):
+    b = read_baseline()[0].get(sha) or MEASURED.get(sha)
+    return b[1] if b else None
+
+
+def compare_info():
+    """What the page shows next to the comparison: the GPU price, the large model, and a warning when the baseline
+    was measured with another model or on another GPU."""
+    _b, doc = read_baseline()
+    large = pipeline.LARGE
+    warning = None
+    if doc is None:
+        warning = f"No baseline for {large} yet: run deploy/measure.sh on this server."
+    elif doc.get("model") != large:
+        warning = f"The baseline was measured with {doc.get('model')}, not {large}: run deploy/measure.sh."
+    elif GPU_NAME != "unknown" and doc.get("gpu") != GPU_NAME:
+        warning = f"The baseline was measured on {doc.get('gpu')}, not this server's {GPU_NAME}: run deploy/measure.sh."
+    return {"enabled": COMPARE, "large_model": large, "large_label": os.environ.get("LARGE_LABEL", "Qwen3.8-27B"),
+            "gpu_price": GPU_PRICE, "gpu": GPU_NAME, "baseline_measured_at": (doc or {}).get("measured_at"),
+            "warning": warning}
+
+
+def measure_baseline(raw, mime, sha, file):
+    """Times the large model reading an upload the Router did not send to it, once, after the run."""
+    try:
+        with BASELINE_LOCK:
+            if baseline_ms(sha) is not None:
+                return
+            _rc, ms, usage, picked = extract(raw, mime, tier="large", cold=pipeline.COLD)
+            if picked.get("model") not in (None, pipeline.LARGE):
+                print(f"baseline for {file}: the Router picked {picked.get('model')}, not {pipeline.LARGE}; not kept", flush=True)
+                return
+            MEASURED[sha] = (ms, (usage.get("prompt_tokens") or 0) + (usage.get("completion_tokens") or 0))
+            print(f"{pipeline.LARGE} baseline for {file}: {ms:.0f} ms", flush=True)
+    except Exception as e:  # noqa: BLE001 - the image stays pending in the panel
+        print(f"baseline for {file} failed: {e!r}", flush=True)
+    finally:
+        MEASURING.discard(sha)
+
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8601"))
 WEB, DEMO = "web", "data/demo"
@@ -140,7 +212,8 @@ def config_body():
     return {"play_all": PLAY_ALL, "max_upload_mb": MAX_BYTES // (1024 * 1024), "uploads_per_min": VIS.per_visitor_min,
             "landing_url": LANDING_URL, "key_required": keys.REQUIRED, "key_url": keys.KEY_URL,
             "models": {"d3": check.MODEL, "extract": pipeline.EXTRACT_MODEL, "message": pipeline.MESSAGE_MODEL},
-            "timeouts_s": {"d3": gate.TIMEOUT_S["d3"], "extract": gate.TIMEOUT_S["extract"], "message": gate.TIMEOUT_S["retake"]}}
+            "timeouts_s": {"d3": gate.TIMEOUT_S["d3"], "extract": gate.TIMEOUT_S["extract"], "message": gate.TIMEOUT_S["retake"]},
+            "compare": compare_info()}
 
 
 def metrics_body():
@@ -284,6 +357,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._file(os.path.join(DEMO, name), "max-age=3600") if name.endswith(".jpg") else self._json(404, {})
         if p.startswith("/api/uploads/"):  # only the visitor who uploaded it gets the file
             return self._file(VIS.path(self.visitor(), os.path.basename(p)), "private, max-age=3600")
+        if p.startswith("/api/baseline/"):
+            sha = os.path.basename(p)
+            return self._json(200, {"image_sha256": sha, "ms": baseline_ms(sha), "tokens": baseline_tokens(sha),
+                                    "measuring": sha in MEASURING})
         if p == "/api/stats":
             return self._json(200, pipeline.stats(CON, self.visitor()))
         if p == "/api/receipts":
@@ -429,7 +506,12 @@ class Handler(BaseHTTPRequestHandler):
                 ("retry", {"model": model, "status": status, "wait_s": round(wait, 1)}))
             t = time.perf_counter()
             try:
-                for item in pipeline.run(CON, uid, file, raw, mime, size, sha, cancelled=gone.is_set, visitor_id=v):
+                for item in pipeline.run(CON, uid, file, raw, mime, size, sha, cancelled=gone.is_set, visitor_id=v,
+                                         baseline_ms=baseline_ms, baseline_tokens=baseline_tokens):
+                    if item[0] == "done" and COMPARE and (item[1].get("comparison") or {}).get("all_large_ms") is None \
+                            and sha not in MEASURING:
+                        MEASURING.add(sha)
+                        threading.Thread(target=measure_baseline, args=(raw, mime, sha, file), daemon=True).start()
                     if item[0] == "route":
                         out["route"] = item[1]["route"]
                     if item[0] == "error" and item[1].get("reason") == "key":

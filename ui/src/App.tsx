@@ -110,6 +110,7 @@ export function App() {
     setRunKeyError(e); needKey(e); setChanging(false);
   }, [needKey]));
   const { run } = runner;
+  const badShare = demo.length ? demo.filter((d) => d.group === "bad").length / demo.length : null;
 
   useEffect(() => {
     getDemo().then(setDemo, (e) => setDemoError(errText(e)));
@@ -257,7 +258,7 @@ export function App() {
           </div>
         </main>
         <aside className={styles.side} aria-label="Running totals">
-          <Stats stats={stats} run={run} />
+          <Stats stats={stats} run={run} tally={runner.tally} compare={config?.compare} badShare={badShare} />
           <Recent receipts={receipts} rejections={rejections} receiptCount={stats?.extracted} rejectionCount={stats?.rejected} />
         </aside>
       </div>

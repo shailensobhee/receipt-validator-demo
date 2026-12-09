@@ -1,0 +1,26 @@
+#!/bin/bash
+# Stops what deploy/up.sh started (listed in deploy/.state), and nothing else. --all also stops the parts up.sh did not
+# start (the three Qwen containers, the Router).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+source deploy/common.sh
+ALL=0; [ "${1:-}" = "--all" ] && ALL=1
+had() { [ $ALL = 1 ] || grep -qx "$1" "$STATE_FILE" 2>/dev/null; }
+[ $ALL = 1 ] || [ -s "$STATE_FILE" ] || { echo "nothing recorded in $STATE_FILE: up.sh started nothing (use --all to force)"; exit 0; }
+if had server; then
+  PID=$(ss -ltnp 2>/dev/null | grep -E "[:.]$PORT " | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)
+  if [ -n "$PID" ] && grep -q "app/server.py" "/proc/$PID/cmdline" 2>/dev/null; then
+    kill "$PID" && echo "stopped the demo server (pid $PID)"
+  else
+    echo "demo server not running on :$PORT"
+  fi
+fi
+if had router; then
+  (cd deploy && "${SR[@]}" stop) && echo "stopped the Router" || echo "Router stop failed (see above)"
+fi
+for s in large medium small; do
+  if had "qwen-$s"; then
+    $DOCKER rm -f "rid-qwen-$s" >/dev/null 2>&1 && echo "stopped rid-qwen-$s" || echo "rid-qwen-$s was not running"
+  fi
+done
+rm -f "$STATE_FILE"

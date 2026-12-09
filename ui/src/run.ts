@@ -1,7 +1,7 @@
 /* The current check: one image streaming through the pipeline, plus the Play all queue. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { shrinkForUpload } from "./shrink";
-import { errText, Refused, streamCheck, unreachable, type DemoItem, type EventName, type Events, type RouteName } from "./api";
+import { errText, getBaseline, Refused, streamCheck, unreachable, type Comparison, type DemoItem, type EventName, type Events, type RouteName } from "./api";
 
 export interface Run {
   key: number;
@@ -28,6 +28,9 @@ export interface Run {
   stopped?: boolean;
 }
 
+/** What the comparison panel covers: the last image on its own, or every image of the current Play all. */
+export interface Tally { mode: "image" | "playall"; items: (Comparison & { name: string })[]; total?: number }
+
 /** The server sends a keep-alive every 2 s, but a proxy in between (VS Code port forwarding, an SSH tunnel) can hold
  * those back while a slow step runs. The server times out every step itself (the LLM after 30 s, plus up to 15 s
  * waiting for a slot) and reports it, so only this much silence means the connection is really gone. */
@@ -44,6 +47,8 @@ export function useRunner(onFinished: () => void, onKeyError?: (e: { code?: stri
   const [run, setRun] = useState<Run | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, RouteName | "error">>({});
   const [playing, setPlaying] = useState(false);
+  const [tally, setTally] = useState<Tally | null>(null);
+  const playingRef = useRef(false);
   const busy = useRef(false);
   const stopOnError = useRef(false);
   const playCtl = useRef<AbortController | null>(null);
@@ -53,6 +58,19 @@ export function useRunner(onFinished: () => void, onKeyError?: (e: { code?: stri
   finished.current = onFinished;
   const keyError = useRef(onKeyError);
   keyError.current = onKeyError;
+
+  /** An image the Router did not send to the large model has no large-model time yet: the server measures it right
+   * after the run. Polls for up to two minutes. */
+  const fillBaseline = useCallback(async (sha: string) => {
+    for (let i = 0; i < 60; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const b = await getBaseline(sha).catch(() => null);
+      if (b?.ms != null) {
+        setTally((t) => (t ? { ...t, items: t.items.map((x) => (x.image_sha256 === sha ? { ...x, all_large_ms: b.ms, all_large_tokens: b.tokens } : x)) } : t));
+        return;
+      }
+    }
+  }, []);
 
   const start = useCallback(async (input: { demo: DemoItem } | { file: File }) => {
     busy.current = true;
@@ -67,6 +85,16 @@ export function useRunner(onFinished: () => void, onKeyError?: (e: { code?: stri
     let route: RouteName | "error" | undefined;
     const onEvent = <E extends EventName>(event: E, data: Events[E]) => {
       if (event === "route") route = (data as Events["route"]).route;
+      if (event === "done") {
+        const c = (data as Events["done"]).comparison;
+        if (c) {
+          const item = { ...c, name };
+          setTally((t) => (playingRef.current && t?.mode === "playall"
+            ? { ...t, items: [...t.items.filter((x) => x.image_sha256 !== c.image_sha256), item] }
+            : { mode: "image", items: [item] }));
+          if (c.all_large_ms == null) void fillBaseline(c.image_sha256);
+        }
+      }
       if (event === "error") {
         route = "error";
         const err = data as Events["error"];
@@ -114,7 +142,7 @@ export function useRunner(onFinished: () => void, onKeyError?: (e: { code?: stri
       busy.current = false;
       finished.current();
     }
-  }, []);
+  }, [fillBaseline]);
 
   const playAll = useCallback(async (items: DemoItem[]) => {
     if (playCtl.current) return;
@@ -122,6 +150,8 @@ export function useRunner(onFinished: () => void, onKeyError?: (e: { code?: stri
     playCtl.current = ctl;
     stopOnError.current = false;
     setPlaying(true);
+    playingRef.current = true;
+    setTally({ mode: "playall", items: [], total: items.length });
     try {
       for (const item of items) {
         if (ctl.signal.aborted) break;
@@ -133,6 +163,7 @@ export function useRunner(onFinished: () => void, onKeyError?: (e: { code?: stri
       }
     } finally {
       playCtl.current = null;
+      playingRef.current = false;
       setPlaying(false);
     }
   }, [start]);
@@ -142,9 +173,9 @@ export function useRunner(onFinished: () => void, onKeyError?: (e: { code?: stri
     playCtl.current?.abort();
     runCtl.current?.abort("stopped");
   }, []);
-  const clear = useCallback(() => { setRun(null); setOutcomes({}); }, []);
+  const clear = useCallback(() => { setRun(null); setOutcomes({}); setTally(null); }, []);
 
   useEffect(() => () => { playCtl.current?.abort(); runCtl.current?.abort("stopped"); }, []);
 
-  return { run, outcomes, playing, busy, start, playAll, stop, clear };
+  return { run, outcomes, playing, busy, tally, start, playAll, stop, clear };
 }

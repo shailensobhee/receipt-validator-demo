@@ -33,5 +33,7 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
-# Leftover local files from the removed deploy/ scripts
-deploy/
+# The local Qwen-fleet stack (deploy/*.sh, deploy/router.yaml) is committed; vllm-sr's state and model cache are not
+deploy/.state
+deploy/.vllm-sr/
+deploy/models/
