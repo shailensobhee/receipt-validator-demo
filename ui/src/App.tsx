@@ -22,6 +22,9 @@ import { Stats } from "./Stats";
 import { Steps } from "./Steps";
 import { useImageSrc } from "./useImage";
 import amdLogo from "./assets/amd-logo.png";
+// The vLLM Semantic Router wordmark, white for dark backgrounds (vllm-project/semantic-router,
+// dashboard/frontend/public/brand/vllm-sr-logo-white.png).
+import vsrLogo from "./assets/vllm-sr-logo-white.png";
 import styles from "./App.module.css";
 
 function useTheme(): [Theme, (t: Theme) => void] {
@@ -166,6 +169,8 @@ export function App() {
           <img className={styles.logo} src={amdLogo} alt="AMD" />
           <span className={styles.mark}>Instinct</span>
           <span className={styles.chip}>MI300X</span>
+          <span className={styles.divider} aria-hidden="true" />
+          <img className={styles.vsrLogo} src={vsrLogo} alt="vLLM Semantic Router" />
           {landing && (
             <a className={styles.back} href={landing} aria-label="Back to all demos">
               <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />

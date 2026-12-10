@@ -35,7 +35,11 @@
 .logo { display: block; height: 30px; width: auto; flex: none; filter: brightness(0) invert(1); }
 .mark { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 500; letter-spacing: var(--tracking-display); white-space: nowrap; }
 .chip { color: var(--text-secondary); font-size: var(--text-sm); white-space: nowrap; }
+/* vLLM Semantic Router wordmark (white lettering, gold and blue mark), after a thin divider. */
+.divider { flex: none; width: 1px; height: 34px; background: var(--border-strong); }
+.vsrLogo { display: block; height: 44px; width: auto; flex: none; }
 @media (max-width: 900px) { .chip { display: none; } }
+@media (max-width: 1100px) { .divider, .vsrLogo { display: none; } }
 @media (max-width: 520px) { .mark { display: none; } }
 /* Back to the demos landing page: bordered like the theme switch, as a link; icon only on narrow screens. */
 .back {
