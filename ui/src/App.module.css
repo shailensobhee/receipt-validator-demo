@@ -32,7 +32,7 @@
 :root[data-theme="dark"] .bar { --tb-bg: oklch(27% .03 262); --surface: oklch(31% .03 262); --surface-muted: oklch(36% .03 262); border-bottom: 1px solid oklch(34% .03 262); }
 .brand { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 /* AMD logo: black on transparent, shown white on the dark bar in both themes. */
-.logo { display: block; height: 26px; width: auto; flex: none; filter: brightness(0) invert(1); }
+.logo { display: block; height: 30px; width: auto; flex: none; filter: brightness(0) invert(1); }
 .mark { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 500; letter-spacing: var(--tracking-display); white-space: nowrap; }
 .chip { color: var(--text-secondary); font-size: var(--text-sm); white-space: nowrap; }
 @media (max-width: 900px) { .chip { display: none; } }
@@ -69,7 +69,7 @@
 }
 .health { display: inline-flex; border-radius: var(--radius-pill); }
 
-.body { display: grid; grid-template-columns: clamp(260px, 18vw, 320px) minmax(0, 1fr) clamp(360px, 26vw, 500px); min-height: 0; }
+.body { display: grid; grid-template-columns: clamp(280px, 19vw, 360px) minmax(0, 1fr) clamp(400px, 28vw, 560px); min-height: 0; }
 .main { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; min-height: 0; overflow-y: auto; padding: var(--space-5) clamp(16px, 2vw, 28px); }
 /* The stats panel sits on its own tinted band, so it reads as separate from the pipeline stage; its cards stay on --surface. */
 .side {

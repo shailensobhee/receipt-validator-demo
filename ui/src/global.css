@@ -5,10 +5,10 @@
 /* One step down from Arc's type scale: the panels were sized for Klavika, which sets narrower than Inter, and these
  * dense demo screens read better a size smaller (body 14px). */
 :root {
-  /* Presentation scale (body 17px): the demo is shown on a projector or a shared screen. Klavika sets narrow, so the
+  /* Presentation scale (body 19px): the demo is shown on a projector or a shared screen. Klavika sets narrow, so the
    * panels keep their layout at this size. */
-  --text-xs: .8125rem; --text-sm: .9375rem; --text-base: 1.0625rem; --text-lg: 1.25rem;
-  --text-xl: 1.5rem; --text-2xl: 1.875rem; --text-3xl: 2.5rem;
+  --text-xs: .9375rem; --text-sm: 1.0625rem; --text-base: 1.1875rem; --text-lg: 1.375rem;
+  --text-xl: 1.625rem; --text-2xl: 2rem; --text-3xl: 2.75rem;
 }
 /* AMD brand font (Klavika), as on the AMD-branded local demo. */
 @font-face { font-family: "Klavika"; src: url("./assets/fonts/Klavika-Regular.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
