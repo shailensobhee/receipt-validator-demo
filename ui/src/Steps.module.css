@@ -21,7 +21,7 @@
 /* Checks (size, D3) then the result; the route last. With room for two columns: checks and route left, result right. */
 .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-items: start; }
 @container (min-width: 900px) {
-  .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "check result" "route result"; }
+  .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "route result" "check result"; grid-template-rows: auto 1fr; }
   .list[data-area="check"] { grid-area: check; }
   .list[data-area="result"] { grid-area: result; }
   .list[data-area="route"] { grid-area: route; }
@@ -159,3 +159,20 @@
   .fork, .lane::before { display: none; }
   .step { padding: var(--space-3) var(--space-4); }
 }
+
+/* Which Qwen: D3's easy-to-read score on a three-zone scale, then a fork to the three models. */
+.pick { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--border); }
+.pickHead { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.pickTitle { font-weight: 500; }
+.easy { color: var(--text-secondary); font-size: var(--text-sm); }
+.easy b { color: var(--foreground); font-weight: 500; font-size: var(--text-base); }
+.easyBar { position: relative; display: flex; height: 10px; border-radius: var(--radius-pill); overflow: visible; }
+.easyZone { height: 100%; }
+.easyZone:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.easyZone:nth-child(3) { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.easyZone[data-tier="large"] { background: color-mix(in oklab, var(--text-secondary) 35%, var(--surface)); }
+.easyZone[data-tier="medium"] { background: color-mix(in oklab, var(--warning) 45%, var(--surface)); }
+.easyZone[data-tier="small"] { background: color-mix(in oklab, var(--success) 55%, var(--surface)); }
+.easyMark { position: absolute; top: -4px; width: 4px; height: 18px; translate: -50% 0; border-radius: 2px; background: var(--foreground); }
+.pick .forkLines { height: 32px; }
+.pickWhy { font-size: var(--text-sm); color: var(--text-secondary); }

@@ -25,7 +25,9 @@ export interface Check { key: string; label: string; prob: number; bad_when: "lo
 /** The size gate run before D3 (no model): px is sqrt(width x height) of the upload; bad below threshold, borderline
  * below borderline_from. */
 export interface SizeGate { key: "size"; label: string; px: number; status: Status; threshold: number; borderline_from: number }
-export interface D3 { model: string; ms: number; tokens?: number; kind: { choice: string; probabilities: Record<string, number> }; checks: Check[]; size?: SizeGate }
+export interface D3 { model: string; ms: number; tokens?: number; kind: { choice: string; probabilities: Record<string, number> }; checks: Check[]; size?: SizeGate;
+  /** D3's easy-to-read probability and the tier thresholds (local Qwen fleet only). */
+  easy?: { label: string; prob: number; small_from: number; medium_from: number } }
 /** px only on a "size" reason. */
 export interface Reason { key: string; label: string; prob: number; status: Status; px?: number }
 export interface LineItem { name: string; quantity: number | null; unit_price: number | null; amount: number | null }
@@ -46,7 +48,7 @@ export interface Events {
   /** A model call was refused (429/503) and is tried once more; the run goes on. model: d3, extract or retake. */
   retry: { model: string; status: number; wait_s: number };
   d3: D3;
-  route: { route: RouteName; reasons: Reason[]; summary: string };
+  route: { route: RouteName; reasons: Reason[]; summary: string; tier?: "small" | "medium" | "large" | "message" | null; tier_why?: string };
   /** model is the model asked for (vllm-sr/auto), routed what the Router picked. model "template" with `fallback` set
    * ("standard message (LLM unavailable)") when the LLM could not write it. */
   message: { text: string; model: string; routed?: Routed; ms: number; tokens?: number | null; completion_tokens?: number | null;

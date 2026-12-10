@@ -165,7 +165,60 @@ const LANES: { route: RouteName; title: string; detail: string }[] = [
 const FORK_X = [50, 150, 250];
 const forkPath = (x: number) => `M150 0 C150 30 ${x} 26 ${x} 56`;
 
-function RouteBody({ route, d3 }: { route: Events["route"]; d3?: D3 }) {
+/* Which Qwen: D3's easy-to-read score against the two thresholds picks the tier, sent to vllm-sr/auto as
+ * metadata.tier; the Router maps it to a model. The lane the Router actually used (x-vsr-selected-model) is marked. */
+const MODELS: { tier: "small" | "medium" | "large"; model: string; name: string; when: string }[] = [
+  { tier: "small", model: "qwen-small", name: "Qwen3.5-4B", when: "easy" },
+  { tier: "medium", model: "qwen-medium", name: "Qwen3.5-9B", when: "fairly easy" },
+  { tier: "large", model: "qwen-large", name: "Qwen3.8-27B", when: "hard / borderline" },
+];
+
+function ModelPick({ route, d3, picked }: { route: Events["route"]; d3?: D3; picked?: string | null }) {
+  const tier = route.tier === "message" ? "small" : route.tier;
+  const e = d3?.easy;
+  const i = Math.max(0, MODELS.findIndex((m) => m.tier === tier));
+  const from = e && route.route !== "reject" ? Math.round((1 - e.prob) * 300) : 150;  // the fork starts at D3's score
+  return (
+    <div className={styles.pick}>
+      <div className={styles.pickHead}>
+        <span className={styles.pickTitle}>vllm-sr/auto picks the model</span>
+        {e && route.route !== "reject" && (
+          <span className={styles.easy} title={`Small from ${pct(e.small_from)}, medium from ${pct(e.medium_from)}`}>
+            easy to read <b>{pct(e.prob)}</b>
+          </span>
+        )}
+      </div>
+      {e && route.route !== "reject" && (
+        <div className={styles.easyBar} aria-hidden="true">
+          {/* easiest on the left, like the model lanes below (4B, 9B, 27B) */}
+          <span className={styles.easyZone} data-tier="small" style={{ width: `${(1 - e.small_from) * 100}%` }} />
+          <span className={styles.easyZone} data-tier="medium" style={{ width: `${(e.small_from - e.medium_from) * 100}%` }} />
+          <span className={styles.easyZone} data-tier="large" style={{ width: `${e.medium_from * 100}%` }} />
+          <span className={styles.easyMark} style={{ left: `${(1 - e.prob) * 100}%` }} />
+        </div>
+      )}
+      <svg className={styles.forkLines} viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
+        {FORK_X.map((x, j) => (
+          <path key={x} d={`M${from} 0 C${from} 22 ${x} 18 ${x} 40`} className={styles.forkLine} data-route="extract" data-active={j === i || undefined} vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+      <ol className={styles.lanes} aria-label="Models">
+        {MODELS.map((m) => (
+          <li key={m.tier} className={styles.lane} data-route="extract" data-active={m.tier === tier || undefined}>
+            <span className={styles.laneTitle}>{m.name}</span>
+            <span className={styles.laneDetail}>
+              {m.tier === "small" && route.route === "reject" ? "writes the retake message" : m.when}
+              {picked === m.model ? " \u2713" : ""}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {route.tier_why && <p className={styles.pickWhy}>{route.tier_why}{picked ? ` \u2192 Router picked ${picked}` : ""}</p>}
+    </div>
+  );
+}
+
+function RouteBody({ route, d3, picked }: { route: Events["route"]; d3?: D3; picked?: string | null }) {
   const lowBad = new Set((d3?.checks ?? []).filter((c) => c.bad_when === "low").map((c) => c.key));
   return (
     <>
@@ -187,6 +240,7 @@ function RouteBody({ route, d3 }: { route: Events["route"]; d3?: D3 }) {
           </li>
         ))}
       </ol>
+      {route.tier && <ModelPick route={route} d3={d3} picked={picked} />}
       <div className={styles.reasons}>
         <span className={styles.summary}>{route.summary}</span>
         {route.reasons.map((r) => (
@@ -407,6 +461,14 @@ export function Steps({ run, onStop, models, timeouts }: { run: Run; onStop: () 
       </div>
 
       <div className={styles.cols}>
+      <ol className={styles.list} data-area="route" aria-label="Route">
+        {route && (
+          <Step icon={<ArrowRight size={18} strokeWidth={1.75} />} label="Route" title={<>Route <span className={styles.model}>D3 decides, vllm-sr/auto picks the Qwen</span></>}>
+            <RouteBody route={route} d3={d3} picked={(extract?.routed ?? message?.routed)?.model ?? null} />
+          </Step>
+        )}
+        {skipped(["route"])}
+      </ol>
       <ol className={styles.list} data-area="check" aria-label="Checks">
         {size && <SizeStep s={size} />}
         {!d3 && live && received && <Pending run={run} text="D3 checks the photo" from={run.at.received} model={models?.d3} />}
@@ -466,14 +528,7 @@ export function Steps({ run, onStop, models, timeouts }: { run: Run; onStop: () 
           </Step>
         )}
       </ol>
-      <ol className={styles.list} data-area="route" aria-label="Route">
-        {route && (
-          <Step icon={<ArrowRight size={18} strokeWidth={1.75} />} label="Route" title={<>Route <span className={styles.model}>rule on D3&apos;s answers</span></>}>
-            <RouteBody route={route} d3={d3} />
-          </Step>
-        )}
-        {skipped(["route"])}
-      </ol>
+      
       </div>
     </section>
   );

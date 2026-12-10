@@ -21,6 +21,7 @@ import { SamplePane, Upload } from "./Source";
 import { Stats } from "./Stats";
 import { Steps } from "./Steps";
 import { useImageSrc } from "./useImage";
+import amdLogo from "./assets/amd-logo.png";
 import styles from "./App.module.css";
 
 function useTheme(): [Theme, (t: Theme) => void] {
@@ -162,6 +163,9 @@ export function App() {
     <div className={styles.shell}>
       <header className={styles.bar}>
         <div className={styles.brand}>
+          <img className={styles.logo} src={amdLogo} alt="AMD" />
+          <span className={styles.mark}>Instinct</span>
+          <span className={styles.chip}>MI300X</span>
           {landing && (
             <a className={styles.back} href={landing} aria-label="Back to all demos">
               <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -263,8 +267,8 @@ export function App() {
         </aside>
       </div>
       <footer className={styles.footer}>
-        Uploads are processed by the hosted vllm-sr API (research and evaluation use). Please do not upload receipts with
-        personal data.
+        {config?.compare?.enabled ? "Uploads are processed on this AMD Instinct MI300X (vllm-sr Router, D3 and the Qwen models run locally). Please do not upload receipts with personal data." : <>Uploads are processed by the hosted vllm-sr API (research and evaluation use). Please do not upload receipts with
+        personal data.</>}
       </footer>
     </div>
   );

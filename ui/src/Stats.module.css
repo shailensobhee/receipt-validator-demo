@@ -31,16 +31,24 @@
 .problemList li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 2rem; align-items: center; gap: var(--space-3); }
 .problemList li > :last-child { text-align: right; font-weight: 500; }
 
-/* The routed-vs-large-model comparison (ported from the local gpt-oss demo). */
-.saved { display: flex; flex-direction: column; gap: var(--space-1); }
-.savedNum { --text-3xl: var(--text-2xl); font-size: var(--text-2xl); line-height: 1.1; font-weight: 500; }
-.savedText { font-size: var(--text-sm); color: var(--text-secondary); }
-.compare { margin: 0; display: grid; gap: var(--space-2); }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px var(--space-3); }
-.row dt { color: var(--text-secondary); }
-.row dd { margin: 0; }
-.row > :last-child { grid-column: 1 / -1; }
-.sec { --text-3xl: var(--text-lg); }
-.heading { font-size: var(--text-xl); text-align: center; }
+/* Routed vs all on the large model: one compact table. */
+.cmpHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.cmpHead .h3 { cursor: help; text-decoration: underline dotted var(--border-strong); text-underline-offset: 4px; }
+.scope { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; }
+.hero { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
+.hero > :first-child { font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 500; color: var(--success); line-height: 1; }
+.cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--text-base); }
+.cmp th, .cmp td { padding: 5px 0 5px var(--space-3); text-align: right; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+.cmp th[scope="row"] { text-align: left; padding-left: 0; font-weight: 400; color: var(--text-secondary); white-space: normal; }
+.cmp thead th { font-size: var(--text-xs); font-weight: 500; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.cmp tbody tr:last-child > * { border-bottom: 0; }
+.routedCell { font-weight: 500; }
+.cmp td[data-sign="pos"] { color: var(--success); font-weight: 500; }
+.cmp td[data-sign="neg"] { color: var(--danger); font-weight: 500; }
+.mix { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-secondary); padding-top: var(--space-2); border-top: 1px solid var(--border-subtle); }
+.mixItem b { color: var(--foreground); font-weight: 500; }
+.mixItem i { font-style: normal; }
+.mixItem::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--success); }
+.mixItem[data-tone="medium"]::before { background: var(--warning); }
+.mixItem[data-tone="large"]::before { background: var(--text-secondary); }
 .warning { font-size: var(--text-xs); color: var(--warning); border-left: 2px solid var(--warning); padding-left: var(--space-2); }
-.gpu .bar { height: 8px; }
